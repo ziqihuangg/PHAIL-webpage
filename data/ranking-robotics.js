@@ -30,7 +30,7 @@ window.phailRanking = {
   tasks: ["tabletop", "bimanual", "mobile", "loco", "household", "generalist", "industrial", "locomotion"],
   scopeDomains: ["robotics"],
   controls: ["track", "agents", "coverage", "weighting", "evidence", "method"],
-  updated: "2026-09-30",
+  updated: "2026-10-12",
 
   boards: {
     "robodojo-sim":        { label: "RoboDojo Sim", trials: 2100, family: "robodojo-sim", metric: "score", scopeTask: "tabletop" },
@@ -41,7 +41,9 @@ window.phailRanking = {
     "roboarena":           { label: "RoboArena", family: "roboarena", scale: "elo", metric: "elo", scopeTask: "tabletop" },
     /* The board says 3,600 evaluations per model, but its rates are multiples
        of 1/1,800 (1/180 per environment), so 1,800 is the conservative count. */
-    "paw-gen-10":          { label: "PAW-GEN-10", trials: 1800, family: "paw", metric: "success", scopeTask: "tabletop" }
+    "paw-gen-10":          { label: "PAW-GEN-10", trials: 1800, family: "paw", metric: "success", scopeTask: "tabletop" },
+    /* the board's Wilson intervals are used as the noise; 1,200 episodes is the fallback */
+    "robolab-120":         { label: "RoboLab-120", trials: 1200, family: "robolab", metric: "success", scopeTask: "tabletop" }
   },
 
   /* Operator-run tables that stay in the Ledger but not in the index, and

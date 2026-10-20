@@ -18,6 +18,7 @@ const pageKey = path === "index.html" ? "home" : path.replace(".html", "");
    but carries a small "Not ready" mark so no one reads it as finished. */
 const pageLinks = [
   ["Scope", "index.html", "home", true],
+  ["Physical Index", "physical-index.html", "physical-index", true],
   ["Robotics Index", "robotics-index.html", "robotics-index", true],
   ["CAD Index", "cad-index.html", "cad-index", true],
   ["Ledger", "tasks.html", "tasks", true]

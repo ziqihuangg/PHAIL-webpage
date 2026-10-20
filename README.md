@@ -21,6 +21,7 @@ Tabs, left to right:
 | Page | File | What it does |
 | --- | --- | --- |
 | Scope | `index.html` | Left-to-right taxonomy tree of physical AI (Execution / Design / Supporting capabilities) with every known benchmark; all counts are computed from `data/scope.js` on load. Below the tree: every benchmark in plain words, and the metric glossary |
+| Physical Index | `physical-index.html` | One ranking across physical AI domains, combined from the Robotics and CAD Index rankings only (never their scores), recomputed live from both: every order the domain rankings imply is kept, the rest placed by each model's position in its own list; each model shows its possible ranks |
 | Robotics Index | `robotics-index.html` | Draft cross-board index for robot manipulation: switches, index chart, method with formulas, board weights, capability heatmap, model gaps, board agreement and pooled-vs-single check, size scatter, ranking factors |
 | CAD Index | `cad-index.html` | The same engine and page code for CAD boards (`data/ranking-cad.js`): four overlapping boards in the index (Parametric CAD Bench, CAD Arena, CADGenBench validated, BenchCAD Vision2Code), the rest beside it with reasons; CAD rules (board-run harness only, products do not set difficulty, run mode shown), weights, capabilities (text / edit / drawings / workflow), gaps incl. assembly and physics, agreement, index against cost |
 | Ledger | `tasks.html` | The filterable evaluation ledger - every cited record, with a chart of whichever board is in view |
@@ -33,7 +34,7 @@ Tabs, left to right:
 | (no tab) | `models.html` | Model spec sheet, kept so old links resolve |
 | (redirects) | `about.html`, `metrics.html` | Forward to `index.html`; `metrics.html` to the metric glossary at `index.html#metrics` |
 
-Tabs are defined only in `js/common/site.js`: `pageLinks` are the top-level tabs (Scope, Robotics Index, CAD Index, Ledger); `internalLinks` (Mobile Manipulation Platforms, Charts, GPT-6 Astra, Related work, TODO, Checks) sit under one "Internal Work in Progress" tab that opens a menu on hover or tap. Pages ship an empty header. Every tab ends with "Things to discuss" (from `data/discussion.js`) and a meeting-notes box: under `bash tools/preview.sh`, a note typed there is written to `data/notes.js`.
+Tabs are defined only in `js/common/site.js`: `pageLinks` are the top-level tabs (Scope, Physical Index, Robotics Index, CAD Index, Ledger); `internalLinks` (Mobile Manipulation Platforms, Charts, GPT-6 Astra, Related work, TODO, Checks) sit under one "Internal Work in Progress" tab that opens a menu on hover or tap. Pages ship an empty header. Every tab ends with "Things to discuss" (from `data/discussion.js`) and a meeting-notes box: under `bash tools/preview.sh`, a note typed there is written to `data/notes.js`.
 
 ## 3. Code logic
 
@@ -47,12 +48,14 @@ data/             the database: every number and citation, no markup
   raw/              live boards saved exactly as served; sources.js lists them
   scope.js          the taxonomy: layer > domain > (group) > task > benchmarks
   ranking-robotics.js, ranking-cad.js   every knob of each index
+  physical-index.js  which domain indices the Physical Index combines
   discussion.js, todo.js, related.js, astra.js, notes.js, expected.js (baseline)
 js/common/        on every page: site.js (header, the tabs), selfcheck.js, facts.js,
                   charts.js (SVG primitives), icons.js, discussion.js, notes.js
 js/engine/        maths only, no data, no markup
   ranking-engine.js    the index: noise, weights, Bradley-Terry, drop-one, tau
   ranking-analysis.js  every worked example and count the pages explain it with
+  physical-engine.js   the Physical Index: combines the domain indices' rankings (fixed algorithm)
   raw-sources.js       parses data/raw/ into Ledger rows when a page loads
 js/pages/         one renderer per page (ledger.js = tasks.html; ranking.js = both indices)
 js/check/         checks.js: everything check.html runs
@@ -79,7 +82,7 @@ See inline comments in `data/ledger.js` for the full record schema if you're add
 
 ## 4. Numbers: where they come from, and how they are checked
 
-- **Live boards are not transcribed.** Each is saved as served in `data/raw/<id>.js` (RoboChallenge Table30, Table30-v2, the CVPR and ICRA competitions, PAW-GEN-10, the RSS 2026 Post-Training challenge on WEB-1K tasks, and the CAD boards Parametric CAD Bench, CAD Arena, BenchCAD, CADBench (MIT) and CADGenBench; a page holding several tables feeds each through `groups` in `data/raw/sources.js`). Boards with free-text entries (CADGenBench submissions) map them with `entrantPatterns`, `dropUnmapped` and `bestPerModel` (documented in `js/engine/raw-sources.js`). `js/engine/raw-sources.js` parses it into its Ledger table on load; the table in `data/ledger.js` keeps only the citation and `entrants` (board entry -> our model id, plus a variant or note). To update: Checks tab → "Download every raw source again" (under `bash tools/preview.sh`), or `python3 tools/fetch_raw.py`. A new board entry still appears, under an `unmapped` model, and the Checks tab lists it for mapping. Paper tables are still typed, each with its source.
+- **Live boards are not transcribed.** Each is saved as served in `data/raw/<id>.js` (RoboChallenge Table30, Table30-v2, the CVPR and ICRA competitions, PAW-GEN-10, the RSS 2026 Post-Training challenge on WEB-1K tasks, RoboLab, and the CAD boards Parametric CAD Bench, CAD Arena, BenchCAD, CADBench (MIT) and CADGenBench; a page holding several tables feeds each through `groups` in `data/raw/sources.js`). Boards with free-text entries (CADGenBench submissions) map them with `entrantPatterns`, `dropUnmapped` and `bestPerModel` (documented in `js/engine/raw-sources.js`). `js/engine/raw-sources.js` parses it into its Ledger table on load; the table in `data/ledger.js` keeps only the citation and `entrants` (board entry -> our model id, plus a variant or note). To update: Checks tab → "Download every raw source again" (under `bash tools/preview.sh`), or `python3 tools/fetch_raw.py`. A new board entry still appears, under an `unmapped` model, and the Checks tab lists it for mapping. Paper tables are still typed, each with its source.
 - **Text never types a number the data can give.** Data text (discussion, TODO, index configs) writes `{namespace.key}` - e.g. `{robotics.heldOutPct:robochallenge-t30}`, `{ledger.best:libero}`, `{scope.boards}`; HTML writes `<span data-m="key">`; formulas quote config values as KaTeX macros (`\cfgprior`, `\cfgtol`, ...). `js/common/facts.js` fills them; the keys are listed at the top of that file and in `facts()` in `ranking-analysis.js`. A number written on purpose (a definition, a proposal, a quoted protocol fact) is marked `{!text}` in data or `<span data-fact>` in HTML.
 - **Every page checks itself.** `js/common/selfcheck.js` reads the page's own text before any script runs; if it finds a typed number, a missing value or a script error, a red line appears at the foot of the page, linking to the Checks tab.
 - **The Checks tab** (`check.html`) runs: data integrity (ids, sources, ranges, configs point at real tables); every formula printed on the Index pages re-implemented from its text and compared with the engine on every row, pair and board of both indices (noise, win share, weights, Bradley-Terry fixed point, index, drop-one refits, held-out accuracy, tau); worked examples against the index; raw sources (loaded, unedited, every entrant mapped, downloaded in the last 14 days); typed numbers in data text and in every page (http only); formulas in page scripts (http only); and what moved since the saved baseline (`data/expected.js`): Ledger rows, ranks and index, board weights, quoted numbers. "Save the current numbers as the baseline" accepts the current state.

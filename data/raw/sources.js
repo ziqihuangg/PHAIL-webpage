@@ -26,5 +26,6 @@ window.phailRaw.sources = [
   { id: "benchcad", groups: { "benchcad-vision2code": "vision2code:regraded", "benchcad-vision2code-vendor": "vision2code:vendor", "benchcad-codeedit": "codeedit" }, parser: "benchcad", url: "https://benchcad.com/assets/data/leaderboard.json" },
   { id: "cadbench-mit", groups: { "cadbench-mit-image": "image", "cadbench-mit-mesh": "mesh" }, parser: "cadbenchmit", url: "https://anniedoris.github.io/CADBench/static/leaderboard-data.json" },
   { id: "cadgenbench", groups: { "cadgenbench-validated": "validated", "cadgenbench-submitted": "submitted" }, parser: "cadgenbench", url: "https://huggingface.co/datasets/HuggingAI4Engineering/cadgenbench-submissions/resolve/main/results.jsonl" },
+  { id: "robolab", group: "robolab-120", parser: "robolab", url: "https://research.nvidia.com/labs/srl/projects/robolab/static/data/leaderboard.json" },
   { id: "rss26-posttrain", groups: { "rss26-single": "p1:single", "rss26-multi": "p1:multi" }, parser: "rss26", url: "https://posttraining-for-robotics.github.io/", frozen: true }
 ];

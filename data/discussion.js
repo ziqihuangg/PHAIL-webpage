@@ -95,7 +95,19 @@ window.phailDiscussion = {
       title: "Validation",
       detail: "Live now: drop-one-board ranges, held-out accuracy, board agreement. Next: expert sanity check, internal cross-check, blinded re-runs.",
       decide: "What result would count as a failure?"
-    }
+    },
+    { title: "RoboLab: entrants trained on its own simulation, and models that sat high on one board",
+      detail: "RoboLab marks entrants whose training used RoboLab or Isaac simulation data (HiDream-O1-Embodied, Atomic-WAM, BiMind v0.1); they are in the index and flagged in the Ledger. Adding RoboLab also moved models that rested on one board: DreamZero, first on RoboArena, is now {robotics.rank:dreamzero}.",
+      decide: "Keep sim-trained RoboLab entries in the index, or only those the board marks as not trained on its simulation?" }
+  ],
+
+  physical: [
+    { title: "Few models are ranked in more than one domain",
+      detail: "Only {physical.sharedWord} models are in both the Robotics and the CAD Index, so the order between a robot policy and a CAD agent rests on them. The domain rankings fix {physical.decidedPct} of all pairs; the other {physical.openPct} are placed by each model's position in its own list.",
+      decide: "Which boards should run the other domain's models - general models on robot boards, or robot models on CAD?" },
+    { title: "Domains are weighted by their boards",
+      detail: "Robotics carries {physical.weightPct:robotics} and CAD {physical.weightPct:cad}, because their indices use {physical.boards:robotics} and {physical.boards:cad} boards. The weight matters only where two domains disagree on a pair, and when a model in both is placed by its position.",
+      decide: "Keep board counts, or give each domain an equal say?" }
   ],
 
   cad: [

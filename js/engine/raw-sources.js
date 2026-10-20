@@ -198,6 +198,26 @@
         cd: typeof cd.get(entry.name) === "number" ? round(cd.get(entry.name)) : null } }));
     },
 
+    /* RoboLab: the board's leaderboard.json. select = the instruction level
+       ("default", "vague" or "specific"). SR's 95% Wilson interval becomes se
+       (half-width / 1.96). Who ran an entry and the board's own simulation-data
+       markers come from the entry: the organisers' runs are "internal". */
+    robolab: (text, select) => {
+      const data = JSON.parse(text);
+      const level = select || "default";
+      const num = (value) => (typeof value === "number" ? value : null);
+      return (data.entries || []).map((entry) => {
+        const result = (entry.results || {})[level];
+        if (!result) return null;
+        const sim = ((entry.training || {}).sim_image_data) || {};
+        const marker = sim.robolab_in_training || sim.robolab_in_finetuning ? "RoboLab / Isaac simulation data in its training (the board's marker)."
+          : sim.other_sim_in_training ? "Other simulation data in its training (the board's marker)." : undefined;
+        return { key: entry.id, name: entry.display_name, account: entry.source === "internal" ? "RoboLab team" : entry.organization, note: marker, values: {
+          success: num(result.sr), se: Array.isArray(result.sr_ci) ? round((result.sr_ci[1] - result.sr_ci[0]) / 2 / 1.96) : null,
+          score: num(result.score), episodes: num(result.episodes) } };
+      }).filter(Boolean);
+    },
+
     /* CADGenBench: results.jsonl from the board's submissions dataset, one
        submission per line. select = "validated" (the organisers checked it by
        hand) or "submitted" (not validated; complete runs only - every one of
@@ -252,7 +272,7 @@
       if (variant) row.variant = variant;
       const harness = who.harness || entry.harness;
       if (harness) row.harness = harness;
-      if (who.note) row.note = who.note;
+      if (who.note || entry.note) row.note = who.note || entry.note;
       return row;
     }).filter(Boolean);
     /* `bestPerModel`: keep each model's best row on the table's primary

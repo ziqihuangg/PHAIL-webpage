@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="One ranking of models across physical AI domains, combined from the Robotics Index and CAD Index rankings only." />
+  <title>Physical Index - PhAIL</title>
+  <link rel="icon" href="assets/favicon.svg?v=1" type="image/svg+xml" />
+  <link rel="mask-icon" href="assets/physical-ai-mark.svg" color="#14171b" />
+  <link rel="stylesheet" href="assets/style.css?v=1" />
+</head>
+<body data-page="physical">
+  <header class="site-header" id="top"></header>
+
+  <main class="ranking-page">
+    <section class="database-intro">
+      <h1>Physical Index</h1>
+      <p class="index-scope" data-physical-scope></p>
+    </section>
+
+    <div class="rank-controls" data-physical-controls></div>
+    <div class="database-summary" data-physical-summary></div>
+
+    <div class="data-table-wrap rank-table-wrap" data-physical-table tabindex="0" aria-label="Physical Index ranking"></div>
+    <button type="button" class="filter-reset rank-more" data-physical-more hidden></button>
+    <p class="table-footnote">Ranks count every model, so a filtered view keeps the original numbers. The bar spans a model's possible ranks; the dot is its place in this ranking.</p>
+
+    <section class="slide" id="method">
+      <h2>How the Physical Index is built</h2>
+      <ol class="slide-steps">
+        <li><b>Rankings in, never scores</b><span>Each domain index is computed exactly as on its own tab, at its default settings, and only its order is used. When a domain index changes, this ranking follows on the next load.</span></li>
+        <li><b>Every "A above B" is kept, and chains through shared models</b><span>A above B in one domain and B above C in another put A above C. This fixes the order of <b data-m="decidedPct"></b> of the <b data-m="pairs"></b> pairs of models.</span></li>
+        <li><b>Where domains disagree, the heavier domain decides</b><span>A domain's weight is the number of boards its index uses. Pairs that disagree today: <b data-m="contested"></b>.</span></li>
+        <li><b>Where nothing decides, higher up its own list goes first</b><span>For the other <b data-m="openPct"></b> of pairs - mostly models from different domains - the model placed higher in its own ranking, as a share of that ranking, comes first.</span></li>
+        <li><b>Possible ranks show how much is fixed</b><span>A model's possible ranks run from just below every model that must be above it to just above every model that must be below it. Narrow: the domain rankings place it. Wide: step <span data-fact>4</span> did.</span></li>
+      </ol>
+      <div class="data-table-wrap" data-physical-domains tabindex="0" aria-label="Domains and weights"></div>
+    </section>
+
+    <section data-discussion="physical"></section>
+  </main>
+
+  <footer class="site-footer" aria-label="Author"><a class="author-credit" data-personal-link href="https://ziqihuangg.github.io/" target="_blank" rel="noreferrer">Ziqi Huang</a></footer>
+  <script src="js/common/selfcheck.js?v=1"></script>
+  <script src="js/common/site.js?v=3"></script>
+  <script src="js/common/facts.js?v=1"></script>
+  <script src="js/common/charts.js?v=1"></script>
+  <script src="data/ledger.js?v=1"></script>
+  <script src="data/raw/sources.js?v=1"></script>
+  <script src="data/raw/robochallenge-t30.js?v=1"></script>
+  <script src="data/raw/robochallenge-t30v2.js?v=1"></script>
+  <script src="data/raw/robochallenge-cvpr26.js?v=1"></script>
+  <script src="data/raw/robochallenge-icra26.js?v=1"></script>
+  <script src="data/raw/paw-gen-10.js?v=1"></script>
+  <script src="data/raw/rss26-posttrain.js?v=1"></script>
+  <script src="data/raw/paramcad.js?v=1"></script>
+  <script src="data/raw/cad-arena.js?v=1"></script>
+  <script src="data/raw/benchcad.js?v=1"></script>
+  <script src="data/raw/cadbench-mit.js?v=1"></script>
+  <script src="data/raw/cadgenbench.js?v=1"></script>
+  <script src="data/raw/robolab.js?v=1"></script>
+  <script src="js/engine/raw-sources.js?v=1"></script>
+  <script src="data/scope.js?v=1"></script>
+  <script src="data/ranking-robotics.js?v=1"></script>
+  <script src="data/ranking-cad.js?v=1"></script>
+  <script src="data/physical-index.js?v=1"></script>
+  <script src="js/engine/ranking-engine.js?v=1"></script>
+  <script src="js/engine/ranking-analysis.js?v=1"></script>
+  <script src="js/engine/physical-engine.js?v=1"></script>
+  <script src="js/pages/physical.js?v=1"></script>
+  <script src="data/discussion.js?v=1"></script>
+  <script src="js/common/discussion.js?v=1"></script>
+  <script src="data/notes.js?v=1"></script>
+  <script src="js/common/notes.js?v=3"></script>
+</body>
+</html>

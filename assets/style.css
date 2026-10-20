@@ -645,6 +645,13 @@ td:first-child { min-width: 170px; font-weight: 500; }
 .rank-bar { display: inline-block; width: 84px; height: 6px; margin-right: 8px; overflow: hidden; border-radius: 3px; background: #eef0f2; vertical-align: middle; }
 .rank-bar > span { display: block; height: 100%; }
 .rank-bar--narrow { width: 54px; }
+/* Physical Index: a model's possible ranks (bar) and its place (dot), on a 1..N axis */
+.phys-track { position: relative; display: inline-block; width: 150px; height: 8px; margin-right: 8px; border-radius: 4px; background: #eef0f2; vertical-align: middle; }
+.phys-track > i { position: absolute; top: 0; height: 100%; min-width: 2px; border-radius: 4px; background: var(--violet-soft); box-shadow: inset 0 0 0 1px var(--violet); }
+.phys-track > b { position: absolute; top: -2px; width: 8px; height: 12px; margin-left: -4px; border-radius: 2px; background: var(--violet); }
+.phys-table td.num small { display: inline; margin-left: 4px; }
+.phys-none { color: #b5bcc2; }
+.phys-domains { min-width: 560px; margin-top: 14px; font-size: 13.5px; }
 .rank-positions span { display: inline-block; margin: 1px 5px 1px 0; padding: 0 7px; border: 1px solid #e3e6e8; border-radius: 999px; color: #4c555d; font-size: 11.5px; white-space: nowrap; }
 .rank-positions b { color: var(--ink); font-weight: 600; }
 

@@ -465,7 +465,60 @@
     return { snapshot: now, items: out };
   }
 
+  /* ==================================================================== physical */
+  /* The Physical Index re-derived from its five printed steps, independently of
+     js/engine/physical-engine.js: same inputs, plain loops, then compared. */
+  function physicalChecks(db) {
+    const P = root.phailPhysicalEngine;
+    const cfg = root.phailPhysicalIndex;
+    if (!P || !cfg) return [item("Physical Index: engine and config are loaded", false, "js/engine/physical-engine.js, data/physical-index.js")];
+    const out = [];
+    const result = P.build(db, cfg);
+    const domains = cfg.domains.filter((domain) => root[domain.config]).map((domain) => {
+      const built = E.build(db, root[domain.config], A.defaults);
+      return { id: domain.id, order: built.entries.map((entry) => entry.id), boards: built.boards.length };
+    });
+    const sameInput = domains.every((domain) => {
+      const used = result.domains.filter((item) => item.id === domain.id)[0];
+      return used && used.boards === domain.boards && used.order.join() === domain.order.join();
+    });
+    out.push(item("Physical Index: its inputs are the domain indices' rankings at default settings (step 1)", sameInput, domains.map((domain) => `${domain.id} ${domain.order.length} models, ${domain.boards} boards`).join(" · ")));
+
+    const total = domains.reduce((sum, domain) => sum + domain.boards, 0);
+    const weightBad = result.domains.filter((domain) => !near(domain.weight, domain.boards / total)).map((domain) => domain.id);
+    out.push(item("Physical Index: a domain's weight = its boards / all boards (step 3)", !weightBad.length, result.domains.map((domain) => `${domain.id} ${Math.round(100 * domain.weight)}%`).join(" · "), weightBad));
+
+    /* steps 2-3: weighted relations and their closure, by plain loops */
+    const ids = result.entries.map((entry) => entry.id);
+    const at = new Map(ids.map((id, i) => [id, i]));
+    const n = ids.length;
+    const vote = ids.map(() => new Array(n).fill(0));
+    domains.forEach((domain) => domain.order.forEach((a, x) => domain.order.slice(x + 1).forEach((b) => { vote[at.get(a)][at.get(b)] += domain.boards / total; })));
+    const reach = ids.map((_, i) => { const row = new Array(n).fill(false); for (let j = 0; j < n; j += 1) row[j] = vote[i][j] > vote[j][i]; return row; });
+    for (let k = 0; k < n; k += 1) for (let i = 0; i < n; i += 1) if (reach[i][k]) for (let j = 0; j < n; j += 1) if (reach[k][j]) reach[i][j] = true;
+    const broken = [];
+    let decided = 0;
+    for (let i = 0; i < n; i += 1) for (let j = 0; j < n; j += 1) {
+      if (i === j || !reach[i][j] || reach[j][i]) continue;
+      decided += 1;
+      if (i > j && broken.length < 20) broken.push(`${ids[j]} is ranked above ${ids[i]}, but the domain rankings put ${ids[i]} above it`);
+    }
+    out.push(item("Physical Index: every order the domain rankings imply is kept (steps 2-3)", !broken.length, `${decided.toLocaleString("en")} of ${result.pairs.toLocaleString("en")} pairs`, broken));
+    out.push(item("Physical Index: decided pairs counted as the engine counts them", decided === result.decided, `checks ${decided}, engine ${result.decided}`));
+
+    const outside = result.entries.filter((entry) => {
+      const i = at.get(entry.id);
+      let above = 0;
+      let below = 0;
+      for (let j = 0; j < n; j += 1) { if (reach[j][i] && !reach[i][j]) above += 1; if (reach[i][j] && !reach[j][i]) below += 1; }
+      return entry.possible[0] !== 1 + above || entry.possible[1] !== n - below || entry.rank < entry.possible[0] || entry.rank > entry.possible[1];
+    }).map((entry) => `${entry.id}: rank ${entry.rank}, possible ${entry.possible.join("-")}`);
+    out.push(item("Physical Index: possible ranks = 1 + must be above ... N - must be below, and each rank lies inside (step 5)", !outside.length, `${n} models`, outside));
+    return out;
+  }
+
   root.phailChecks = {
+    physical: physicalChecks,
     data: dataChecks,
     formulas: formulaChecks,
     explanations: explanationChecks,

@@ -19,6 +19,9 @@
      robotics   js/engine/ranking-analysis.js facts() for each index, at the
      cad        default settings (js/pages/ranking.js sets its own at load),
                 plus rank:<model id> ("2nd") for a model's place in that index
+     physical   js/engine/physical-engine.js facts(): models, shared, decidedPct,
+                openPct, contested; boards:/models:/weightPct:<domain>,
+                rank:/possible:<model id>
    A token that resolves to nothing is shown as a red "?" and reported by
    js/common/selfcheck.js on the page and by check.html.
    ========================================================================== */
@@ -77,7 +80,12 @@
       };
     },
     robotics: () => indexFacts(root.phailRanking),
-    cad: () => indexFacts(root.phailCadRanking)
+    cad: () => indexFacts(root.phailCadRanking),
+    physical: () => {
+      const engine = root.phailPhysicalEngine;
+      const result = engine && root.phailPhysicalIndex && root.phailDatabase ? engine.build(root.phailDatabase, root.phailPhysicalIndex) : null;
+      return result ? engine.facts(result) : null;
+    }
   };
 
   function indexFacts(config) {

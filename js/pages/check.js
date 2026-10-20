@@ -27,6 +27,7 @@
   time("Data", () => checks.data(db, window.phailScope));
   time("Formulas", () => checks.formulas(db));
   time("Explanations", () => checks.explanations(db));
+  time("Physical Index", () => checks.physical(db));
   if (window.phailRawSources) time("Sources", () => window.phailRawSources.checks(db));
   time("Text", () => checks.text());
   const changes = checks.changes(db, window.phailExpected);
