@@ -1,77 +1,83 @@
 /* =============================================================================
    PhAIL - CAD Index configuration (data only)
    -----------------------------------------------------------------------------
-   The same engine as the Robotics Index (js/engine/ranking-engine.js), with its own
-   boards and knobs. cad-index.html draws it with js/pages/ranking.js; everything
-   the fields mean is documented in data/ranking-robotics.js.
+   The same engine and page as the Robotics Index (js/engine/ranking-engine.js,
+   js/pages/ranking.js), with its own boards, knobs and default method.
 
-   Which boards (decided 2026-10-07): only boards whose models overlap enough
-   to be placed against each other - Parametric CAD Bench, CAD Arena,
-   CADGenBench (validated) and BenchCAD Vision2Code. With these four the index
-   orders the left-out boards' clear pairs ~4 times in 5; adding CADBench (MIT)
-   and CADWorld pulled that towards a coin flip. Those boards stay beside the
-   index: in `outOfIndex`, and as sources of the capability columns.
-
-   CAD-specific choices
-     - One entry is one model. Boards list a model several times with other
-       agent harnesses or effort levels; the engine keeps each model's best
-       operator-run row. On CADGenBench, where submitters run their own
-       systems, only the board's own baseline harness counts (`harness`);
-       submitters' harnesses stay in the Ledger.
-     - Named CAD products (Godela, Archie in Forge) rank, but run their own
-       harness, so they do not set the board's best score and difficulty
-       (`difficultyHarness`).
-     - `run`: how a model works on the board - "agentic" (a tool loop over many
-       rounds) or "single" (one program, one shot). Shown, not adjusted for.
-     - Parametric CAD Bench and CAD Arena publish a 95% interval per entry;
-       it is stored as row.se and used as the noise instead of the binomial.
-     - Vendor-reported rows (BenchCAD *) and unvalidated CADGenBench
-       submissions enter only with Evidence = "+ paper tables", at half weight.
-     - Trial counts marked "stand-in" are conservative guesses where the
-       board does not state how many samples each entry was scored on.
+   Since 2026-10-21 (Ziqi): the index is a normalized weighted average over
+   three boards - BenchCAD 1.0 Vision2Code, BenchCAD 2.0 Core and
+   4DCodeBench - of every model already on them.
+     1. Score per board: each model's best entry (best effort / harness) on
+        the board's headline metric. BenchCAD 1.0 is read with tools, the
+        agentic setting the other two boards also use.
+     2. Anchors: the models with a score on all three boards (recomputed on
+        every load). On each board, 100 = the anchors' mean score there.
+     3. Normalized score = score / that mean x 100.
+     4. Board weight = its room at the top, 1 - best / 100, so the saturated
+        BenchCAD 1.0 counts little; vendor-reported rows count half.
+     5. Index = weighted mean of a model's normalized scores over the boards
+        it is on.
+   Same day, also tried and kept as switches (Method): a plain weighted
+   average of raw scores ("swa"; with `requireAll` it ranks only models on all
+   three boards) and the pairwise fit, which drives the agreement and
+   held-out diagnostics. 4DCodeBench scores dynamic scene programs, not
+   manufacturable parts; it is here at Ziqi's request.
    ========================================================================== */
 
 window.phailCadRanking = {
-  version: "v0 draft",
-  updated: "2026-10-07",
+  version: "v1.4 draft",
+  updated: "2026-10-21",
   indexName: "PhAIL CAD Index (draft)",
-  tasks: ["cad"],
+  tasks: ["cad", "scenecode"],
   scopeDomains: ["mechanical"],
+  /* this index opens on its own method; the Robotics Index keeps pairwise */
+  defaults: { method: "nwa", coverage: "3" },
+  /* only for the score-average switch: rank only models with a score on every board */
+  requireAll: true,
+  /* chart: the index beside each board's own ranking (js/pages/rank-compare.js) */
+  compareView: true,
   /* all entries are general models driving a harness, and none runs on a
      robot, so the Sim / Real and policy / agent switches do not apply */
   controls: ["coverage", "weighting", "evidence", "method"],
+  /* the line under the title: just the boards' short names */
+  scopeLine: "boards",
 
   boards: {
-    "paramcad-v3":           { label: "Parametric CAD Bench V3", trials: 100, family: "paramcad", metric: "overall", scopeTask: "cad-part", run: "agentic" },
-    "cad-arena":             { label: "CAD Arena", trials: 90, family: "cadarena", metric: "score", scopeTask: "cad-part", run: "agentic" },
-    /* 49 generation + 32 editing fixtures */
-    "cadgenbench-validated": { label: "CADGenBench", trials: 81, family: "cadgenbench", metric: "score", scopeTask: "cad-part", run: "agentic",
-                               harness: ["baseline", "product"], difficultyHarness: ["baseline"] },
-    "benchcad-vision2code":  { label: "BenchCAD Vision2Code", trials: 1000, family: "benchcad", metric: "iou", scopeTask: "cad-part", run: "single" }   /* stand-in */
+    /* the board's re-graded rows plus the rows vendors report (* on the board), at half weight */
+    "benchcad-vision2code":  { label: "BenchCAD 1.0 Vision2Code", short: "BenchCAD 1.0", groups: ["benchcad-vision2code-vendor"], trials: 1000, family: "benchcad", metric: "iouTools", scopeTask: "cad-part", run: "agentic" },   /* stand-in */
+    "benchcad2-core":        { label: "BenchCAD 2.0 Core", short: "BenchCAD 2.0", trials: 100, family: "benchcad2", metric: "score", scopeTask: "cad-assembly", run: "agentic" },
+    "4dcodebench":           { label: "4DCodeBench", short: "4DCodeBench", trials: 200, family: "fourdcode", metric: "overall", scopeTask: "scene-code", run: "agentic" }
   },
 
   outOfIndex: {
+    "paramcad-v3": { label: "Parametric CAD Bench V3",
+      reason: "Left out when the index moved to BenchCAD 1.0 Vision2Code, BenchCAD 2.0 Core and 4DCodeBench (Ziqi, 2026-10-21). Its Create, Create + Edit and drawing scores still feed the Text, Edit and Drawings columns under Capabilities." },
+    "cad-arena": { label: "CAD Arena",
+      reason: "Left out when the index moved to BenchCAD 1.0 Vision2Code, BenchCAD 2.0 Core and 4DCodeBench (Ziqi, 2026-10-21). It still feeds the Drawings column under Capabilities." },
+    "cadgenbench-validated": { label: "CADGenBench (validated)",
+      reason: "Left out when the index moved to BenchCAD 1.0 Vision2Code, BenchCAD 2.0 Core and 4DCodeBench (Ziqi, 2026-10-21). Its baseline-harness rows still feed the Edit and Drawings columns under Capabilities." },
     "cadbench-mit-image": { label: "CADBench (MIT), image-to-CAD systems",
-      reason: "Too few of its models are on the index boards to place the rest (the overlap is counted above), and with it in, the index ordered the other boards' clearly separated pairs markedly worse. Its scores still feed the Drawings column under Capabilities." },
-    "cadworld": "The only board that runs a whole CAD workflow through the screen. Almost none of its agents are on an index board, so they cannot be placed against the rest. It defines the Workflow column under Capabilities.",
+      reason: "Not one of the index's three boards. Its scores still feed the Drawings column under Capabilities." },
+    "cadworld": "The only board that runs a whole CAD workflow through the screen; not one of the index's three boards. It defines the Workflow column under Capabilities.",
     "benchcad-codeedit": { label: "BenchCAD Code Edit",
-      reason: "An editing task, used for the Edit column under Capabilities rather than the overall index. Its entrants are older models that BenchCAD Vision2Code already brings into the index." },
+      reason: "An editing task, used for the Edit column under Capabilities rather than the overall index." },
     "cadbench-mit-mesh": { label: "CADBench (MIT), mesh-to-CAD systems",
-      reason: "Mesh-to-CAD specialists: they read a 3D mesh, not an image or a drawing, so their task differs from every other CAD board, and none of them appears on another board." },
+      reason: "Mesh-to-CAD specialists: they read a 3D mesh, not an image or a drawing, and none of them appears on another board." },
     "neuralcad-edit": "Its three models are on no other CAD board, so it adds no comparison between models. Its expert-acceptance result is shown under Model gaps.",
     "realcad-part": { label: "RealCADBench, parts (paper)",
-      reason: "Shares four models with the index boards, but orders them differently: as a fifth board it was predicted wrongly on every clearly separated pair it had, and pulled the other boards' agreement down. A quarter of its score is a model acting as judge." },
+      reason: "A paper table, not one of the index's three boards; a quarter of its score is a model acting as judge." },
     "realcad-assembly": { label: "RealCADBench, assemblies (paper)",
       reason: "A stratified study of a few assemblies, mixing single-shot models with two agent set-ups. Shown under Model gaps." },
     "cadengbench-p": { label: "CADEngBench, parametric parts (paper)",
-      reason: "Its models are a generation behind the index boards and almost none of them is on one, so they cannot be placed. It is the only set with a finite-element check; that is shown under Model gaps." },
+      reason: "Its models are a generation behind the index boards. It is the only set with a finite-element check; that is shown under Model gaps." },
     "cadengbench-a": { label: "CADEngBench, assembly joints (paper)",
-      reason: "Same models as its parametric part, none on an index board. Shown under Model gaps." },
+      reason: "Same models as its parametric part. Shown under Model gaps." },
     "muse": { label: "MUSE (paper)",
-      reason: "Scored by a model acting as judge, which is also one of the models judged, and most of its models are on no index board." }
+      reason: "Scored by a model acting as judge, which is also one of the models judged." }
   },
 
-  paper: { trials: 1000, exclude: [] },
+  /* BenchCAD's vendor rows are already pooled into its board (`groups`) */
+  paper: { trials: 1000, exclude: ["benchcad"] },
   evidenceWeight: { benchmark: 1, thirdParty: 0.5, model: 0.5 },
   neutralDifficulty: 0.5,
   minDifficulty: 0.02,
@@ -81,19 +87,19 @@ window.phailCadRanking = {
 
   capabilities: [
     { id: "text", name: "Create from text", short: "Text", icon: "pencil-ruler", definedBy: "Parametric CAD Bench (its own task category)",
-      sources: [{ board: "paramcad-v3", field: "create", trials: 30, what: "Parametric CAD Bench \u201cCreate\u201d: {!30} parts described in words" }] },
+      sources: [{ board: "paramcad-v3", label: "Parametric CAD Bench V3", field: "create", trials: 30, what: "Parametric CAD Bench \u201cCreate\u201d: {!30} parts described in words" }] },
     { id: "edit", name: "Edit a model", short: "Edit", icon: "wrench", definedBy: "PhAIL, joining three boards' editing tasks",
       sources: [
-        { board: "paramcad-v3", field: "createEdit", trials: 30, what: "Parametric CAD Bench \u201cCreate + Edit\u201d: {!30} tasks, build a part then change it" },
-        { board: "cadgenbench-validated", field: "editing", trials: 32, what: "CADGenBench editing: {!32} drawing revisions applied to a supplied STEP model" },
+        { board: "paramcad-v3", label: "Parametric CAD Bench V3", field: "createEdit", trials: 30, what: "Parametric CAD Bench \u201cCreate + Edit\u201d: {!30} tasks, build a part then change it" },
+        { board: "cadgenbench-validated", label: "CADGenBench", harness: ["baseline", "product"], field: "editing", trials: 32, what: "CADGenBench editing: {!32} drawing revisions applied to a supplied STEP model" },
         { board: "benchcad-codeedit", label: "BenchCAD Code Edit", family: "benchcad", field: "accuracy", trials: 748, what: "BenchCAD Code Edit: {!748} CadQuery programs, each with an edit instruction" }] },
     { id: "drawings", name: "From drawings or views", short: "Drawings", icon: "drafting-compass", definedBy: "PhAIL, joining five boards' drawing- or image-to-CAD tasks",
       sources: [
-        { board: "paramcad-v3", field: "image", trials: 40, what: "Parametric CAD Bench \u201cImage-to-CAD\u201d: {!40} engineering drawings" },
-        { board: "cad-arena", what: "CAD Arena: {!18} drawings rebuilt in {!5} commercial CAD tools" },
-        { board: "benchcad-vision2code", what: "BenchCAD Vision2Code: four orthographic views to CadQuery code" },
+        { board: "paramcad-v3", label: "Parametric CAD Bench V3", field: "image", trials: 40, what: "Parametric CAD Bench \u201cImage-to-CAD\u201d: {!40} engineering drawings" },
+        { board: "cad-arena", label: "CAD Arena", trials: 90, what: "CAD Arena: {!18} drawings rebuilt in {!5} commercial CAD tools" },
+        { board: "benchcad-vision2code", field: "iouTools", what: "BenchCAD 1.0 Vision2Code: four orthographic views to CadQuery code, with a Python sandbox" },
         { board: "cadbench-mit-image", label: "CADBench (MIT)", trials: 1000, what: "CADBench (MIT): images to CAD programs, {!6} families" },   /* stand-in */
-        { board: "cadgenbench-validated", field: "generation", trials: 49, what: "CADGenBench generation: {!49} engineering drawings to STEP models" }] },
+        { board: "cadgenbench-validated", label: "CADGenBench", harness: ["baseline", "product"], field: "generation", trials: 49, what: "CADGenBench generation: {!49} engineering drawings to STEP models" }] },
     { id: "workflow", name: "Whole workflow in the CAD program", short: "Workflow", icon: "cog", definedBy: "CADWorld (the whole board)",
       sources: [{ board: "cadworld", label: "CADWorld", trials: 200, what: "CADWorld: {!200} FreeCAD tasks operated through the screen" }] }
   ],
@@ -116,15 +122,16 @@ window.phailCadRanking = {
   ],
 
   /* the x-axis next to the index: what a result costs, where boards say */
-  cost: { board: "paramcad-v3", field: "costPerTask", label: "USD per task on Parametric CAD Bench V3 (the run the index uses)" },
+  cost: { board: "4dcodebench", field: "costPerTask", label: "USD per task on 4DCodeBench (the run the index uses)" },
 
   factors: [
-    { name: "Board difficulty", why: "A win on a board the field has nearly solved says little.", data: "Best published score on every board.", status: "used" },
-    { name: "Sampling noise", why: "A {!2}-point gap over {cad.trials:paramcad-v3} tasks is a tie.", data: "Parametric CAD Bench's and CAD Arena's own {!95%} intervals; task counts elsewhere (stand-ins where unstated).", status: "used" },
-    { name: "Harness and effort", why: "The same model scores differently with another agent harness or effort level.", data: "Only harnesses the board itself runs: its best such row per model; on CADGenBench, the board's baseline. Submitters' own harnesses stay in the Ledger.", status: "used" },
-    { name: "Run mode", why: "Writing one program in one shot and working in a tool loop over many rounds are different systems.", data: "Each board's mode is shown beside it: BenchCAD single shot, the other three agentic.", status: "beside" },
-    { name: "Evidence class", why: "A vendor's own number on its own subset, or a submission nobody validated, is a different claim from a re-graded one.", data: "BenchCAD's vendor-reported rows and CADGenBench's unvalidated submissions, kept apart.", status: "toggle" },
-    { name: "Cost", why: "What a result costs to get.", data: "Parametric CAD Bench (per run), CAD Arena (per trial).", status: "beside" },
+    { name: "Saturation", why: "A board the field has nearly solved barely separates models.", data: "Each board is weighted by the room its best entry leaves: BenchCAD 1.0 Vision2Code ({cad.bestPct:benchcad-vision2code} best) counts {cad.weightPct:benchcad-vision2code}.", status: "used" },
+    { name: "Board difficulty and scale", why: "A score of {!50} means little until you know what others reach on that board.", data: "Each board is read relative to the anchor models, the models on every board.", status: "used" },
+    { name: "Coverage", why: "A model on one board rests on that board alone.", data: "The Boards column and the drop-one ranges; Show = {!3}+ boards by default.", status: "beside" },
+    { name: "Harness and effort", why: "The same model scores differently with another agent harness or effort level.", data: "Each model's best row on each board (often its highest effort).", status: "used" },
+    { name: "Evidence class", why: "A vendor's own number on its own subset is a different claim from a board's own run.", data: "BenchCAD's vendor-reported rows count half.", status: "used" },
+    { name: "Sampling noise", why: "Small boards rank by luck at the margin.", data: "Not in the average; the pairwise switch uses each board's case count.", status: "toggle" },
+    { name: "Cost", why: "What a result costs to get.", data: "BenchCAD 2.0 and 4DCodeBench publish cost per case or task.", status: "beside" },
     { name: "Editability and design intent", why: "A part that looks right can still be impossible to change.", data: "CAD Arena scores editability; neuralCAD-Edit asks experts.", status: "beside" },
     { name: "Physics and manufacturability", why: "Whether the part works: DFM rules, stress, assembly.", data: "CADEngBench checks DFM rules and runs a finite-element solve; in the Ledger and under Model gaps, but its models are a generation behind. MARB is not transcribed.", status: "beside" },
     { name: "Tolerances and standard parts", why: "What engineers do every day.", data: "No public benchmark found.", status: "missing" }

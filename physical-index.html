@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="One score per model across physical AI: a weighted sum of the Embodied First Exam and the CAD Index, each on its own top." />
+  <title>Physical Index - PhAIL</title>
+  <link rel="icon" href="assets/favicon.svg?v=1" type="image/svg+xml" />
+  <link rel="mask-icon" href="assets/physical-ai-mark.svg" color="#14171b" />
+  <link rel="stylesheet" href="assets/style.css?v=1" />
+</head>
+<body data-page="physical">
+  <header class="site-header" id="top"></header>
+
+  <main class="ranking-page">
+    <section class="database-intro">
+      <h1>Physical Index</h1>
+      <p class="index-scope" data-physical-scope></p>
+    </section>
+
+    <div class="rank-controls" data-physical-controls></div>
+    <div class="database-summary" data-physical-summary></div>
+
+    <p class="phys-legend" data-physical-legend></p>
+    <div class="data-table-wrap rank-table-wrap" data-physical-table tabindex="0" aria-label="Physical Index ranking"></div>
+    <button type="button" class="filter-reset rank-more" data-physical-more hidden></button>
+    <p class="table-footnote">Ranks count every model, so a filtered view keeps the original numbers.</p>
+
+    <section class="slide" id="method">
+      <h2>How the Physical Index is built</h2>
+      <ol class="slide-steps">
+        <li><b>Two components</b><span>The Embodied First Exam - code agents solving simulated robot tasks, scored as the share of its core tests solved - and the CAD Index, the normalized average of all its models. Each is read live from its own source.</span></li>
+        <li><b>Each on its own top</b><span>Each component is divided by its best model's score: on the Embodied First Exam, <b data-m="top:efe"></b>% solved counts <span data-fact>100</span>; on the CAD Index, <b data-m="top:cad"></b>.</span></li>
+        <li><b>A weighted sum</b><span>Physical Index = <b data-m="weightPct:efe"></b> of the first plus <b data-m="weightPct:cad"></b> of the second. A component a model is not on counts zero, so a model on only one can reach at most that component's weight.</span></li>
+        <li><b>Few models are on both</b><span>Only <b data-m="sharedWord"></b> of the <b data-m="models"></b> models have a score on both components; the bar in the table shows how much of each model's total comes from each.</span></li>
+      </ol>
+    </section>
+
+    <section data-discussion="physical"></section>
+  </main>
+
+  <footer class="site-footer" aria-label="Author"><a class="author-credit" data-personal-link href="https://ziqihuangg.github.io/" target="_blank" rel="noreferrer">Ziqi Huang</a></footer>
+  <script src="js/common/selfcheck.js?v=1"></script>
+  <script src="js/common/site.js?v=5"></script>
+  <script src="js/common/facts.js?v=1"></script>
+  <script src="js/common/charts.js?v=1"></script>
+  <script src="data/ledger.js?v=1"></script>
+  <script src="data/raw/sources.js?v=1"></script>
+  <script src="data/raw/robochallenge-t30.js?v=1"></script>
+  <script src="data/raw/robochallenge-t30v2.js?v=1"></script>
+  <script src="data/raw/robochallenge-cvpr26.js?v=1"></script>
+  <script src="data/raw/robochallenge-icra26.js?v=1"></script>
+  <script src="data/raw/paw-gen-10.js?v=1"></script>
+  <script src="data/raw/rss26-posttrain.js?v=1"></script>
+  <script src="data/raw/paramcad.js?v=1"></script>
+  <script src="data/raw/cad-arena.js?v=1"></script>
+  <script src="data/raw/benchcad.js?v=1"></script>
+  <script src="data/raw/cadbench-mit.js?v=1"></script>
+  <script src="data/raw/cadgenbench.js?v=1"></script>
+  <script src="data/raw/benchcad2.js?v=1"></script>
+  <script src="data/raw/4dcodebench.js?v=1"></script>
+  <script src="data/raw/robolab.js?v=1"></script>
+  <script src="data/raw/efe.js?v=1"></script>
+  <script src="js/engine/raw-sources.js?v=1"></script>
+  <script src="data/scope.js?v=1"></script>
+  <script src="data/ranking-cad.js?v=1"></script>
+  <script src="data/physical-index.js?v=1"></script>
+  <script src="js/engine/ranking-engine.js?v=1"></script>
+  <script src="js/engine/ranking-analysis.js?v=1"></script>
+  <script src="js/engine/physical-sum.js?v=1"></script>
+  <script src="js/pages/physical.js?v=1"></script>
+  <script src="data/discussion.js?v=3"></script>
+  <script src="js/common/discussion.js?v=1"></script>
+  <script src="data/notes.js?v=1"></script>
+  <script src="js/common/notes.js?v=4"></script>
+</body>
+</html>

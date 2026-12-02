@@ -4,17 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="One ranking of models across physical AI domains, combined from the Robotics Index and CAD Index rankings only." />
-  <title>Physical Index - PhAIL</title>
+  <title>Physical Index, rank-based (deprecated) - PhAIL</title>
   <link rel="icon" href="assets/favicon.svg?v=1" type="image/svg+xml" />
   <link rel="mask-icon" href="assets/physical-ai-mark.svg" color="#14171b" />
   <link rel="stylesheet" href="assets/style.css?v=1" />
 </head>
-<body data-page="physical">
+<body data-page="physical-ranks">
   <header class="site-header" id="top"></header>
 
   <main class="ranking-page">
     <section class="database-intro">
-      <h1>Physical Index</h1>
+      <h1>Physical Index, rank-based</h1>
+      <p class="deprecated-note">Deprecated on 21 Oct 2026: the <a href="physical-index.html">Physical Index</a> is now a weighted sum of the Embodied First Exam and the CAD Index. This page keeps the earlier version, which combined the Robotics and CAD Index rankings.</p>
       <p class="index-scope" data-physical-scope></p>
     </section>
 
@@ -37,12 +38,12 @@
       <div class="data-table-wrap" data-physical-domains tabindex="0" aria-label="Domains and weights"></div>
     </section>
 
-    <section data-discussion="physical"></section>
+    <section data-discussion="physical-ranks"></section>
   </main>
 
   <footer class="site-footer" aria-label="Author"><a class="author-credit" data-personal-link href="https://ziqihuangg.github.io/" target="_blank" rel="noreferrer">Ziqi Huang</a></footer>
   <script src="js/common/selfcheck.js?v=1"></script>
-  <script src="js/common/site.js?v=3"></script>
+  <script src="js/common/site.js?v=5"></script>
   <script src="js/common/facts.js?v=1"></script>
   <script src="js/common/charts.js?v=1"></script>
   <script src="data/ledger.js?v=1"></script>
@@ -58,19 +59,22 @@
   <script src="data/raw/benchcad.js?v=1"></script>
   <script src="data/raw/cadbench-mit.js?v=1"></script>
   <script src="data/raw/cadgenbench.js?v=1"></script>
+  <script src="data/raw/benchcad2.js?v=1"></script>
+  <script src="data/raw/4dcodebench.js?v=1"></script>
   <script src="data/raw/robolab.js?v=1"></script>
+  <script src="data/raw/efe.js?v=1"></script>
   <script src="js/engine/raw-sources.js?v=1"></script>
   <script src="data/scope.js?v=1"></script>
   <script src="data/ranking-robotics.js?v=1"></script>
   <script src="data/ranking-cad.js?v=1"></script>
-  <script src="data/physical-index.js?v=1"></script>
+  <script src="data/physical-index-ranks.js?v=1"></script>
   <script src="js/engine/ranking-engine.js?v=1"></script>
   <script src="js/engine/ranking-analysis.js?v=1"></script>
   <script src="js/engine/physical-engine.js?v=1"></script>
-  <script src="js/pages/physical.js?v=1"></script>
-  <script src="data/discussion.js?v=1"></script>
+  <script src="js/pages/physical-ranks.js?v=1"></script>
+  <script src="data/discussion.js?v=3"></script>
   <script src="js/common/discussion.js?v=1"></script>
   <script src="data/notes.js?v=1"></script>
-  <script src="js/common/notes.js?v=3"></script>
+  <script src="js/common/notes.js?v=4"></script>
 </body>
 </html>

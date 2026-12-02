@@ -465,28 +465,115 @@
     return { snapshot: now, items: out };
   }
 
+  /* ========================================================== normalized average */
+  /* An index that opens on the normalized weighted average (the CAD Index),
+     re-derived from its printed rule with plain loops and compared. */
+  function normalizedChecks(db) {
+    const out = [];
+    indices().forEach(([key, cfg]) => {
+      if (!cfg.defaults || (cfg.defaults.method !== "nwa" && cfg.defaults.method !== "swa")) return;
+      const scored = cfg.defaults.method === "swa";
+      const label = key === "cad" ? "CAD" : "Robotics";
+      const run = E.build(db, cfg, Object.assign({}, A.defaults, cfg.defaults));
+      const boards = run.boards.filter((board) => board.scale !== "elo");
+      const ids = run.entries.map((entry) => entry.id);
+      const anchors = ids.filter((id) => boards.every((board) => board.rows.some((row) => row.model === id)));
+      const refs = boards.map((board) => {
+        const values = board.rows.filter((row) => anchors.indexOf(row.model) !== -1).map((row) => row.value);
+        if (scored) return 1;   /* the score average uses each score as published */
+        /* (requireAll: entries are only the models on every board, checked below) */
+        return values.length ? values.reduce((a, b) => a + b, 0) / values.length : board.rows[0].value;
+      });
+      const bad = [];
+      run.entries.forEach((entry) => {
+        let sum = 0;
+        let weight = 0;
+        boards.forEach((board, b) => board.rows.filter((row) => row.model === entry.id).forEach((row) => {
+          const w = board.weight * (typeof row.row.evidenceWeight === "number" ? row.row.evidenceWeight : 1);
+          sum += w * row.value / refs[b];
+          weight += w;
+        }));
+        const rule = (scored ? 1 : 100) * sum / weight;
+        if (!near(rule, entry.index, 1e-6)) bad.push(`${entry.id}: engine ${entry.index}, rule ${rule}`);
+      });
+      out.push(item(scored
+        ? `${label}: index = sum(w e s) / sum(w e) over the boards a model is on, scores as published`
+        : `${label}: index = 100 x sum(w e s / anchors' mean) / sum(w e), anchors = models on every board`, !bad.length,
+        scored ? `${ids.length} models` : `${ids.length} models, anchors: ${anchors.join(", ") || "none"}`, bad));
+      if (scored && cfg.requireAll) {
+        const partial = run.entries.filter((entry) => entry.coverage < boards.length).map((entry) => `${entry.id}: on ${entry.coverage} boards`);
+        out.push(item(`${label}: only models with a score on every board are ranked`, !partial.length, `${run.entries.length} ranked`, partial));
+      }
+      const order = run.entries.every((entry, i) => i === 0 || run.entries[i - 1].index >= entry.index);
+      out.push(item(`${label}: ranked by that index, highest first`, order, ""));
+    });
+    return out;
+  }
+
+  /* ============================================================ physical (sum) */
+  /* The Physical Index re-derived from its printed rule with plain loops:
+     each component divided by its top x 100, then the weighted sum, a
+     missing component counting zero. */
+  function physicalSumChecks(db) {
+    const P = root.phailPhysicalSum;
+    const cfg = root.phailPhysicalIndex;
+    if (!P || !cfg) return [item("Physical Index: engine and config are loaded", false, "js/engine/physical-sum.js, data/physical-index.js")];
+    const out = [];
+    const result = P.build(db, cfg);
+    const totalWeight = cfg.components.reduce((sum, component) => sum + component.weight, 0);
+    const scores = cfg.components.map((component) => {
+      const raw = {};
+      if (component.table) {
+        const group = db.resultGroups.filter((g) => g.id === component.table)[0];
+        (group ? group.rows : []).forEach((row) => { const v = row[component.field]; if (typeof v === "number" && !(raw[row.model] >= v)) raw[row.model] = v; });
+      } else {
+        const index = root[component.index];
+        E.build(db, index, Object.assign({}, A.defaults, index.defaults || {})).entries.forEach((entry) => { raw[entry.id] = entry.index; });
+      }
+      const top = Math.max.apply(null, Object.keys(raw).map((id) => raw[id]));
+      return { raw: raw, top: top };
+    });
+    const bad = [];
+    result.entries.forEach((entry) => {
+      let sum = 0;
+      cfg.components.forEach((component, c) => {
+        const v = scores[c].raw[entry.id];
+        if (typeof v === "number") sum += component.weight / totalWeight * 100 * v / scores[c].top;
+      });
+      if (!near(sum, entry.index, 1e-9)) bad.push(`${entry.id}: engine ${entry.index}, rule ${sum}`);
+    });
+    out.push(item("Physical Index = sum of weight x (component score / component top x 100), a missing component counting 0", !bad.length,
+      `${result.entries.length} models from ${cfg.components.length} components`, bad));
+    const unseen = [];
+    cfg.components.forEach((component, c) => Object.keys(scores[c].raw).forEach((id) => { if (!result.entries.some((entry) => entry.id === id)) unseen.push(`${component.id}: ${id}`); }));
+    out.push(item("Physical Index: every model on a component is ranked", !unseen.length, "", unseen));
+    const order = result.entries.every((entry, i) => i === 0 || result.entries[i - 1].index >= entry.index);
+    out.push(item("Physical Index: ranked by that sum, highest first", order, ""));
+    return out;
+  }
+
   /* ==================================================================== physical */
   /* The Physical Index re-derived from its five printed steps, independently of
      js/engine/physical-engine.js: same inputs, plain loops, then compared. */
   function physicalChecks(db) {
     const P = root.phailPhysicalEngine;
-    const cfg = root.phailPhysicalIndex;
-    if (!P || !cfg) return [item("Physical Index: engine and config are loaded", false, "js/engine/physical-engine.js, data/physical-index.js")];
+    const cfg = root.phailPhysicalRanks;
+    if (!P || !cfg) return [item("Physical Index (rank-based, deprecated): engine and config are loaded", false, "js/engine/physical-engine.js, data/physical-index-ranks.js")];
     const out = [];
     const result = P.build(db, cfg);
     const domains = cfg.domains.filter((domain) => root[domain.config]).map((domain) => {
-      const built = E.build(db, root[domain.config], A.defaults);
+      const built = E.build(db, root[domain.config], Object.assign({}, A.defaults, root[domain.config].defaults || {}));
       return { id: domain.id, order: built.entries.map((entry) => entry.id), boards: built.boards.length };
     });
     const sameInput = domains.every((domain) => {
       const used = result.domains.filter((item) => item.id === domain.id)[0];
       return used && used.boards === domain.boards && used.order.join() === domain.order.join();
     });
-    out.push(item("Physical Index: its inputs are the domain indices' rankings at default settings (step 1)", sameInput, domains.map((domain) => `${domain.id} ${domain.order.length} models, ${domain.boards} boards`).join(" · ")));
+    out.push(item("Physical Index (rank-based): its inputs are the domain indices' rankings at default settings (step 1)", sameInput, domains.map((domain) => `${domain.id} ${domain.order.length} models, ${domain.boards} boards`).join(" · ")));
 
     const total = domains.reduce((sum, domain) => sum + domain.boards, 0);
     const weightBad = result.domains.filter((domain) => !near(domain.weight, domain.boards / total)).map((domain) => domain.id);
-    out.push(item("Physical Index: a domain's weight = its boards / all boards (step 3)", !weightBad.length, result.domains.map((domain) => `${domain.id} ${Math.round(100 * domain.weight)}%`).join(" · "), weightBad));
+    out.push(item("Physical Index (rank-based): a domain's weight = its boards / all boards (step 3)", !weightBad.length, result.domains.map((domain) => `${domain.id} ${Math.round(100 * domain.weight)}%`).join(" · "), weightBad));
 
     /* steps 2-3: weighted relations and their closure, by plain loops */
     const ids = result.entries.map((entry) => entry.id);
@@ -503,8 +590,8 @@
       decided += 1;
       if (i > j && broken.length < 20) broken.push(`${ids[j]} is ranked above ${ids[i]}, but the domain rankings put ${ids[i]} above it`);
     }
-    out.push(item("Physical Index: every order the domain rankings imply is kept (steps 2-3)", !broken.length, `${decided.toLocaleString("en")} of ${result.pairs.toLocaleString("en")} pairs`, broken));
-    out.push(item("Physical Index: decided pairs counted as the engine counts them", decided === result.decided, `checks ${decided}, engine ${result.decided}`));
+    out.push(item("Physical Index (rank-based): every order the domain rankings imply is kept (steps 2-3)", !broken.length, `${decided.toLocaleString("en")} of ${result.pairs.toLocaleString("en")} pairs`, broken));
+    out.push(item("Physical Index (rank-based): decided pairs counted as the engine counts them", decided === result.decided, `checks ${decided}, engine ${result.decided}`));
 
     const outside = result.entries.filter((entry) => {
       const i = at.get(entry.id);
@@ -513,11 +600,13 @@
       for (let j = 0; j < n; j += 1) { if (reach[j][i] && !reach[i][j]) above += 1; if (reach[i][j] && !reach[j][i]) below += 1; }
       return entry.possible[0] !== 1 + above || entry.possible[1] !== n - below || entry.rank < entry.possible[0] || entry.rank > entry.possible[1];
     }).map((entry) => `${entry.id}: rank ${entry.rank}, possible ${entry.possible.join("-")}`);
-    out.push(item("Physical Index: possible ranks = 1 + must be above ... N - must be below, and each rank lies inside (step 5)", !outside.length, `${n} models`, outside));
+    out.push(item("Physical Index (rank-based): possible ranks = 1 + must be above ... N - must be below, and each rank lies inside (step 5)", !outside.length, `${n} models`, outside));
     return out;
   }
 
   root.phailChecks = {
+    physicalSum: physicalSumChecks,
+    normalized: normalizedChecks,
     physical: physicalChecks,
     data: dataChecks,
     formulas: formulaChecks,

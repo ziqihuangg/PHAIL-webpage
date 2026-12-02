@@ -27,15 +27,18 @@
   time("Data", () => checks.data(db, window.phailScope));
   time("Formulas", () => checks.formulas(db));
   time("Explanations", () => checks.explanations(db));
-  time("Physical Index", () => checks.physical(db));
+  time("Normalized average", () => checks.normalized(db));
+  time("Physical Index", () => checks.physicalSum(db));
+  time("Physical Index (rank-based, deprecated)", () => checks.physical(db));
   if (window.phailRawSources) time("Sources", () => window.phailRawSources.checks(db));
+  if (window.phailPaiPilot && window.phailPaiSheet) time("Physical AI Index sheet", () => window.phailPaiPilot.checks(window.phailPaiPilot.build(window.phailPaiSheet, window.phailPai), window.phailPilotFigures));
   time("Text", () => checks.text());
   const changes = checks.changes(db, window.phailExpected);
   groups.push({ id: "changes", label: "Changes since the baseline", items: changes.items, ms: 0,
     note: window.phailExpected ? `Baseline saved ${escape(window.phailExpected.saved || "?")}.` : "" });
 
   const pages = (window.phailPages || []).map((page) => page.file).concat(["models.html"]);
-  const scripts = ["js/pages/scope.js", "js/pages/ranking.js", "js/pages/ledger.js", "js/pages/charts.js", "js/pages/astra.js", "js/pages/related.js", "js/pages/todo.js", "js/pages/check.js",
+  const scripts = ["js/pages/scope.js", "js/pages/ranking.js", "js/pages/ledger.js", "js/pages/charts.js", "js/pages/astra.js", "js/pages/related.js", "js/pages/todo.js", "js/pages/check.js", "js/pages/physical-ai-index.js", "js/pages/pilot-run.js",
     "js/common/site.js", "js/common/discussion.js", "js/common/notes.js"];
 
   const pill = (status) => `<span class="check-status check-status--${status}">${{ pass: "Pass", fail: "Fail", warn: "Look", skip: "Skipped" }[status]}</span>`;

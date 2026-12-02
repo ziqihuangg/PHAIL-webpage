@@ -81,8 +81,15 @@
     },
     robotics: () => indexFacts(root.phailRanking),
     cad: () => indexFacts(root.phailCadRanking),
-    physical: () => {
+    /* the rank-based Physical Index, deprecated 2026-10-21 */
+    physicalRanks: () => {
       const engine = root.phailPhysicalEngine;
+      const result = engine && root.phailPhysicalRanks && root.phailDatabase ? engine.build(root.phailDatabase, root.phailPhysicalRanks) : null;
+      return result ? engine.facts(result) : null;
+    },
+    /* the Physical Index: a weighted sum of its components (js/engine/physical-sum.js) */
+    physical: () => {
+      const engine = root.phailPhysicalSum;
       const result = engine && root.phailPhysicalIndex && root.phailDatabase ? engine.build(root.phailDatabase, root.phailPhysicalIndex) : null;
       return result ? engine.facts(result) : null;
     }

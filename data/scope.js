@@ -1,7 +1,7 @@
 /* =============================================================================
    PhAIL - scope of physical AI (data only; js/pages/scope.js draws it)
    -----------------------------------------------------------------------------
-   Last updated: 2026-10-06
+   Last updated: 2026-10-21
 
    Placement rule - by what the benchmark SCORES:
      execution  an action carried out in the world (robot, car, drone)
@@ -59,7 +59,7 @@
    ========================================================================== */
 
 window.phailScope = {
-  updated: "2026-10-06",
+  updated: "2026-10-21",
 
   metrics: [
     { name: "Binary success rate", usedIn: ["Meta-World", "RLBench", "LIBERO", "RoboTwin 2.0", "ManiSkill3"],
@@ -519,8 +519,8 @@ window.phailScope = {
               icon: "box",
               define: "Create one part from text, an engineering drawing, an image or a point cloud. Output: an editable (parametric) CAD model, or the code that builds it. Checked by building the part in a CAD kernel and comparing its geometry and dimensions with a reference. The most measured mechanical task, and the closest to saturated: narrow protocols are near full marks.",
               benchmarks: [
-                { name: "BenchCAD", url: "https://benchcad.com/leaderboard", mode: "Offline", board: "live", tests: "agent", ledger: "benchcad", part: "Vision2Code and the two QA tasks",
-                  plain: "Models turn four views of an industrial part into CadQuery code, in one shot or with a Python sandbox, and answer questions about the part; the generated part is built and compared with the reference. BenchCAD 2.0 (preview, no scores yet) adds assembly drawings and circuit boards.",
+                { name: "BenchCAD", url: "https://benchcad.com/leaderboard", mode: "Offline", board: "live", tests: "agent", ledger: "benchcad", part: "1.0: Vision2Code and the two QA tasks",
+                  plain: "Models turn four views of an industrial part into CadQuery code, in one shot or with a Python sandbox, and answer questions about the part; the generated part is built and compared with the reference. BenchCAD 2.0 has its own entry under CAD assembly.",
                   tasks: "17,900 parts in 106 families; 4 leaderboard tasks", usage: "OpenAI and Anthropic quote it in model launches; most frontier rows on the board are vendor-reported." },
                 { name: "CADGenBench", url: "https://huggingface.co/spaces/HuggingAI4Engineering/CADGenBench", mode: "Offline", board: "live", tests: "agent", ledger: "cadgenbench", part: "Generation", added: "2026-10-07",
                   plain: "From one A2 engineering drawing with no dimensions in text, build the part as a STEP model; scored on shape, on hand-drawn keep-in and keep-out volumes (does the bolt still pass) and on topology. Anyone can submit; the organisers validate some runs by hand.",
@@ -574,6 +574,10 @@ window.phailScope = {
               icon: "layers",
               define: "Put many parts together: place each part, work out which parts mate and how, or build a whole machine from a kit of parts. Scored today on geometric placement - position, orientation, gaps between mating faces; tolerances and small fasteners are barely checked.",
               benchmarks: [
+                { name: "BenchCAD 2.0", url: "https://benchcad.com/leaderboard", mode: "Offline", board: "live", tests: "agent", ledger: "benchcad2", part: "Core", added: "2026-10-21",
+                  plain: "From drawings or rendered views, agents build parts, whole assemblies and the wiring of a circuit board in a sandbox, up to 30 rounds per case; scored on 3D overlap and topology.",
+                  tasks: "100 held-out cases in 6 tasks", models: "5, each at every reasoning effort (Oct 2026)", usage: "In the CAD Index.",
+                  placed: "Its six tasks span parts, assemblies and circuit boards; most cases (54 of 100) are assemblies, and the board publishes one score across them." },
                 { name: "RealCADBench", url: "https://arxiv.org/abs/2609.03773", mode: "Offline", board: "paper", tests: "agent", ledger: "realcadbench", part: "Assemblies", added: "2026-10-07",
                   plain: "Build whole assemblies in FreeCAD Python, single shot or as an agent in Codex or Claude Code; scored like its part track.",
                   tasks: "25 stratified assemblies", models: "6 models, 2 agent set-ups" },
@@ -720,11 +724,26 @@ window.phailScope = {
               ]
             },
             {
+              id: "scene-code",
+              name: "Scene reconstruction as code",
+              icon: "box",
+              define: "Watch a video of a physical event and write the graphics program - geometry, motion over time, rendering - that reproduces it. Scored on how the rendered result matches in appearance, geometry and motion. It produces a scene program, not a design that gets manufactured.",
+              benchmarks: [
+                { name: "4DCodeBench", url: "https://4dcodebench.com/", mode: "Offline", board: "live", tests: "agent", ledger: "fourdcode", added: "2026-10-21",
+                  plain: "Coding agents reconstruct dynamic scenes from 100 real and 100 simulated videos as executable graphics code; motion is where every model falls short.",
+                  tasks: "200 videos", models: "18 runs, 16 models (Oct 2026)", usage: "In the CAD Index at Ziqi's request (2026-10-21), the one Supporting-capabilities board in an index.",
+                  placed: "It scores a reconstructed scene, not a manufacturable design, so it sits here rather than under Mechanical design." }
+              ]
+            },
+            {
               id: "agents",
               name: "LLM and VLM agents",
               icon: "bot",
               define: "A general model (LLM or VLM) decides what a robot does - the next household step, a fixed move, a gripper pose, or the controller code itself - and the simulator or a fixed controller carries it out. No trained robot policy is tested, which is why these boards sit here and not under Robotics. They measure planning, spatial judgement and safety calls, not motor control.",
               benchmarks: [
+                { name: "Embodied First Exam", url: "https://www.embodied-first-exam.ai", mode: "Sim", board: "live", tests: "agent", ledger: "efe", added: "2026-10-21",
+                  plain: "Code agents get a frozen simulation scene and a goal written for a person, and must write the program that makes the robot do it; marked by the task's own verifier, with the simulator open to the agent or with only the robot.",
+                  tasks: "449 core tasks from 31 suites, 44 robots, 20 simulators", models: "6 ranked (Oct 2026)", usage: "One of the two components of the Physical Index." },
                 { name: "EmbodiedBench", url: "https://embodiedbench.github.io/", mode: "Sim", board: "live", tests: "agent", added: "2026-09-27",
                   plain: "Multimodal LLMs act as the robot's brain in four simulated worlds - household planning (EB-ALFRED, EB-Habitat), navigation and table-top manipulation - issuing high-level steps, fixed moves or gripper poses that the simulator carries out.",
                   tasks: "4 environments, high- and low-level", models: "24 MLLMs in the paper" },

@@ -102,27 +102,42 @@ window.phailDiscussion = {
   ],
 
   physical: [
+    { title: "The Embodied First Exam ranks few models",
+      detail: "It ranks {physical.models:efe} models against {physical.models:cad} on the CAD Index, and only {physical.sharedWord} are on both. A model on one component gets zero for the other, so most models top out at half the index.",
+      decide: "Ask the Embodied First Exam to run the CAD Index models (Claude Opus 5, GPT-5.6 Sol, the Grok models, Claude Fable 5.1)?" },
+    { title: "Each component is scaled to its own best model",
+      detail: "The best Embodied First Exam agent solves {physical.top:efe}% of the core tests and counts {!100}; so does the CAD Index top at {physical.top:cad}. A new leader on either component rescales every model on it.",
+      decide: "Keep scaling to the top, or fix each component's scale (for example the share of tests solved as it stands)?" },
+    { title: "Weights",
+      detail: "Embodied First Exam {physical.weightPct:efe}, CAD Index {physical.weightPct:cad}.",
+      decide: "Keep an equal split, or weight by how much each component covers?" }
+  ],
+
+  "physical-ranks": [
     { title: "Few models are ranked in more than one domain",
-      detail: "Only {physical.sharedWord} models are in both the Robotics and the CAD Index, so the order between a robot policy and a CAD agent rests on them. The domain rankings fix {physical.decidedPct} of all pairs; the other {physical.openPct} are placed by each model's position in its own list.",
+      detail: "Only {physicalRanks.sharedWord} models are in both the Robotics and the CAD Index, so the order between a robot policy and a CAD agent rests on them. The domain rankings fix {physicalRanks.decidedPct} of all pairs; the other {physicalRanks.openPct} are placed by each model's position in its own list.",
       decide: "Which boards should run the other domain's models - general models on robot boards, or robot models on CAD?" },
     { title: "Domains are weighted by their boards",
-      detail: "Robotics carries {physical.weightPct:robotics} and CAD {physical.weightPct:cad}, because their indices use {physical.boards:robotics} and {physical.boards:cad} boards. The weight matters only where two domains disagree on a pair, and when a model in both is placed by its position.",
+      detail: "Robotics carries {physicalRanks.weightPct:robotics} and CAD {physicalRanks.weightPct:cad}, because their indices use {physicalRanks.boards:robotics} and {physicalRanks.boards:cad} boards. The weight matters only where two domains disagree on a pair, and when a model in both is placed by its position.",
       decide: "Keep board counts, or give each domain an equal say?" }
   ],
 
   cad: [
-    { title: "BenchCAD carries the most weight because it is single shot",
-      detail: "A board's weight grows with how far its best entry is from {!100}. BenchCAD Vision2Code's best single-shot entry reaches {cad.bestPct:benchcad-vision2code}, so it gets the largest weight, {cad.weightPct:benchcad-vision2code}. With a Python sandbox the same task is close to solved (vendor-reported, above {!95%}): the difficulty comes from the run mode, not the parts.",
-      decide: "Read difficulty per run mode, or weight single-shot boards down?" },
-    { title: "Two CAD products rank among the top models",
-      detail: "Godela and Archie in Forge run their own harness and appear only on CADGenBench, where the models they beat ran the plain baseline. They now rank {cad.rank:godela} and {cad.rank:archie_forge} overall, resting on one board each.",
-      decide: "Keep products in the main ranking, or show them in a column of their own?" },
-    { title: "Boards beside the index",
-      detail: "CADBench (MIT) and CADWorld stay out because too few of their models are on the index boards; their agents are a model generation behind. They feed the Drawings and Workflow columns only.",
-      decide: "Ask these boards to run current frontier models?" },
+    { title: "Many models rest on one board",
+      detail: "Grok 4.6 and Grok 4.5 are only on BenchCAD 1.0 Vision2Code, the open-weight models only on 4DCodeBench, Mythos and older Claude models only on BenchCAD 1.0 Vision2Code. Their index is that board alone, read against the anchor models; only the three anchors are on all three boards, and the page opens on them.",
+      decide: "Ask the boards to run the missing models, so more of them are compared across boards?" },
+    { title: "BenchCAD 1.0 Vision2Code with tools is mostly vendor-reported",
+      detail: "With tools, BenchCAD re-graded only Grok 4.5 and Grok 4.6; every other tool-use row is the model maker's own number, counted at half weight. The board is near the ceiling ({cad.bestPct:benchcad-vision2code} best), so it carries {cad.weightPct:benchcad-vision2code} of the weight.",
+      decide: "Keep the vendor rows, or use BenchCAD 1.0 Vision2Code only where it re-graded?" },
+    { title: "BenchCAD 2.0 Core decides the most",
+      detail: "It leaves the most room at the top and carries {cad.weightPct:benchcad2-core} of the weight, from five models on {cad.trials:benchcad2-core} cases, each run at every reasoning effort; the index takes each model's best effort.",
+      decide: "Weight boards by their number of cases as well as by headroom?" },
+    { title: "4DCodeBench is not a CAD benchmark",
+      detail: "It scores code that reconstructs dynamic scenes from video, and carries {cad.weightPct:4dcodebench} of the weight; its Scope entry sits under Supporting capabilities.",
+      decide: "Keep it in the CAD Index, or give scene programs their own index?" },
     { title: "What the CAD Index does not measure yet",
-      detail: "Editing as experts judge it (best model {ledger.best:neuralcad-edit}% accepted, human edits {!78%}), assemblies, physics and tolerances. CADEngBench (physics) and RealCADBench (assemblies) are now in the Ledger, but test older models; MARB is not transcribed.",
-      decide: "Which boards next, and ask which ones to run current models?" }
+      detail: "Editing as experts judge it (best model {ledger.best:neuralcad-edit}% accepted, human edits {!78%}), physics and tolerances. CADEngBench (physics) and RealCADBench (assemblies) are in the Ledger, but test older models; MARB is not transcribed.",
+      decide: "Which boards next?" }
   ],
 
   ledger: [

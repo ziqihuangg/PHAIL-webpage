@@ -105,6 +105,18 @@
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   }
 
+  /* A board's rows. `groups` pools more Ledger tables of the same board into
+     it (BenchCAD lists vendor-reported rows beside its own); their rows carry
+     the evidence weight of their provenance as `evidenceWeight`. */
+  function pooledRows(db, config, group, setup) {
+    return ((setup && setup.groups) || []).reduce((all, id) => {
+      const extra = db.resultGroups.filter((item) => item.id === id)[0];
+      if (!extra) return all;
+      const evidence = config.evidenceWeight[extra.provenance] || 0.5;
+      return all.concat(extra.rows.map((row) => Object.assign({}, row, { evidenceWeight: evidence })));
+    }, group.rows);
+  }
+
   /* --- 1. boards ------------------------------------------------------------
      Returns [{ id, label, track, provenance, family, scale, trials, rows }]
      where rows holds ONE entry per model: the best entry that model has on the
@@ -120,6 +132,7 @@
       if (group.provenance !== "benchmark") return;
       const setup = config.boards[group.id];
       if (!setup) return;
+      const rows = pooledRows(db, config, group, setup);
       boards.push({
         id: group.id,
         label: setup.label,
@@ -131,8 +144,8 @@
         trials: setup.trials,
         eloSd: setup.eloSd,
         metric: setup.metric || group.primary,
-        rows: bestRows(group.rows, (row) => primaryValue(row, setup.metric || group.primary), setup),
-        leftOut: setup.minTasks || setup.harness ? group.rows.filter((row) => keepModel(row.model) && !eligible(row, setup)).length : 0,
+        rows: bestRows(rows, (row) => primaryValue(row, setup.metric || group.primary), setup),
+        leftOut: setup.minTasks || setup.harness ? rows.filter((row) => keepModel(row.model) && !eligible(row, setup)).length : 0,
         minTasks: setup.minTasks,
         harness: setup.harness,
         difficultyHarness: setup.difficultyHarness,
@@ -317,6 +330,62 @@
     return out;
   }
 
+  /* Weighted score average - the CAD Index's method (Ziqi, 2026-10-21): a
+     model's index is the weighted mean of its own board scores (0-100) over
+     the boards it is on; a score's weight = the board's weight (difficulty x
+     family share x evidence) x its row's evidence weight. Scores are used as
+     published - no board is rescaled - so a board on which high scores come
+     easily lifts the models that sit only on it. */
+  function scoreAverageIndex(models, boards, requireAll) {
+    const percent = boards.filter((board) => board.scale !== "elo");
+    /* `requireAll`: only a model with a score on every board gets an index */
+    const onAll = (id) => percent.every((board) => board.rows.some((row) => row.model === id));
+    const totals = new Map(models.map((id) => [id, { sum: 0, weight: 0 }]));
+    boards.forEach((board) => {
+      if (board.scale === "elo") return;
+      board.rows.forEach((row) => {
+        const weight = board.weight * (isNum(row.row.evidenceWeight) ? row.row.evidenceWeight : 1);
+        const entry = totals.get(row.model);
+        entry.sum += weight * row.value;
+        entry.weight += weight;
+      });
+    });
+    const out = new Map();
+    totals.forEach((entry, id) => out.set(id, entry.weight && (!requireAll || onAll(id)) ? entry.sum / entry.weight : null));
+    return out;
+  }
+
+  /* Normalized weighted average - the score average with each board first
+     divided by its anchor models' mean (one switch on the CAD Index).
+     Anchors are the models on every (percent-scale) board in this fit. On each
+     board a score is divided by the anchors' mean there - by the board's best
+     where it has no anchor - so 100 = the anchors' level on every board. A
+     model's index is the weighted mean of its normalized scores over the
+     boards it is on; a score's weight = the board's weight (difficulty x
+     family share x evidence) x its row's own evidence weight (rows pooled
+     from vendor tables count at that table's evidence weight). */
+  function normalizedIndex(models, boards) {
+    const percent = boards.filter((board) => board.scale !== "elo");
+    const anchors = models.filter((id) => percent.length && percent.every((board) => board.rows.some((row) => row.model === id)));
+    const totals = new Map(models.map((id) => [id, { sum: 0, weight: 0 }]));
+    percent.forEach((board) => {
+      const anchorRows = board.rows.filter((row) => anchors.indexOf(row.model) !== -1);
+      const reference = anchorRows.length
+        ? anchorRows.reduce((sum, row) => sum + row.value, 0) / anchorRows.length
+        : board.rows[0].value;
+      board.reference = { value: reference, anchors: anchorRows.map((row) => row.model) };
+      board.rows.forEach((row) => {
+        const weight = board.weight * (isNum(row.row.evidenceWeight) ? row.row.evidenceWeight : 1);
+        const entry = totals.get(row.model);
+        entry.sum += weight * (reference > 0 ? row.value / reference : 0);
+        entry.weight += weight;
+      });
+    });
+    const out = new Map();
+    totals.forEach((entry, id) => out.set(id, entry.weight ? 100 * entry.sum / entry.weight : null));
+    return out;
+  }
+
   function modelsOn(boards) {
     const seen = new Set();
     boards.forEach((board) => board.rows.forEach((row) => seen.add(row.model)));
@@ -327,6 +396,8 @@
     const models = modelsOn(boards);
     if (method === "percentile") return { models: models, index: percentileIndex(models, boards), strengths: null };
     if (method === "naive") return { models: models, index: naiveIndex(models, boards), strengths: null };
+    if (method === "nwa") return { models: models, index: normalizedIndex(models, boards), strengths: null };
+    if (method === "swa") return { models: models, index: scoreAverageIndex(models, boards, config.requireAll), strengths: null };
     const strengths = fitStrengths(models, boards, config.prior);
     return { models: models, index: winRateIndex(strengths), strengths: strengths };
   }
@@ -391,8 +462,9 @@
         const key = source.field || (config.boards[group.id] && config.boards[group.id].metric) || group.primary;
         return typeof row[key] === "number" ? row[key] : null;
       };
-      const setup = config.boards[group.id] || {};
-      const rows = bestPerModel(group.rows, valueOf, config.boards[group.id], (id) => opts.agents !== false || !agentSet.has(id));
+      /* a source may narrow the rows itself (`harness`), for a board outside the index */
+      const setup = Object.assign({}, config.boards[group.id] || {}, source.harness ? { harness: source.harness } : {});
+      const rows = bestPerModel(pooledRows(db, config, group, setup), valueOf, setup, (id) => opts.agents !== false || !agentSet.has(id));
       if (rows.length < 2) return;
       boards.push({
         id: capability.id + ":" + group.id,

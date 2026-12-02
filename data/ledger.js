@@ -1,7 +1,7 @@
 /* =============================================================================
    PhAIL - Physical AI Ledger : evaluation database
    -----------------------------------------------------------------------------
-   Last updated: 2026-10-06
+   Last updated: 2026-10-21
 
    HOW TO EDIT THIS FILE
    ---------------------
@@ -34,7 +34,7 @@
 
 window.phailDatabase = {
   meta: {
-    updated: "2026-10-06",
+    updated: "2026-10-21",
     note: "Numbers are copied from the cited table and not renormalised. Scores from different benchmarks are not comparable and are never averaged together on this site; the Ranking index compares models within each board only."
   },
 
@@ -160,7 +160,9 @@ window.phailDatabase = {
     { id: "reasoning", family: "Embodied reasoning", name: "Embodied reasoning", detail: "Spatial and physical reasoning, pointing, and planning - no actuation." },
     { id: "industrial", family: "Industrial robotics", name: "Bin-picking and assembly", detail: "Throughput, reliability, and recovery on production-like tasks." },
     { id: "locomotion", family: "Robotics", name: "Whole-body locomotion", detail: "Balance, gait, contact, and disturbance rejection." },
-    { id: "cad", family: "Mechanical design", name: "CAD modelling", detail: "Parts, edits and whole workflows produced as CAD models or CAD code." }
+    { id: "cad", family: "Mechanical design", name: "CAD modelling", detail: "Parts, edits and whole workflows produced as CAD models or CAD code." },
+    { id: "codeagents", family: "Embodied agents", name: "Code agents in simulated robot tasks", detail: "A general model writes the program a simulated robot runs; no trained robot policy is tested." },
+    { id: "scenecode", family: "3D scene programs", name: "Scene reconstruction as code", detail: "Write the graphics program that rebuilds a video's 3D scene and its motion; not a manufacturable design." }
   ],
 
   /* --- benchmarks ----------------------------------------------------------- */
@@ -179,6 +181,9 @@ window.phailDatabase = {
     { id: "paw_gen_10", name: "PAW-GEN-10 (Poke & Wiggle)", type: "Real robot", year: "2026", url: "https://pokeandwiggle.com/leaderboard", operator: "Poke & Wiggle", runsPolicies: true },
     { id: "paramcad", name: "Parametric CAD Bench", type: "CAD, agents in FreeCAD", year: "2026", url: "https://cadbench.ai/leaderboard", operator: "gnucleus.ai", runsPolicies: true },
     { id: "benchcad", name: "BenchCAD", type: "CAD code from views; code edits", year: "2026", url: "https://benchcad.com/leaderboard", operator: "BenchCAD team", runsPolicies: true },
+    { id: "efe", name: "Embodied First Exam", type: "Code agents, core tasks from 31 simulated robot suites", year: "2026", url: "https://www.embodied-first-exam.ai", operator: "Embodied First Exam team (MLL Lab)", runsPolicies: true },
+    { id: "benchcad2", name: "BenchCAD 2.0 (Core)", type: "CAD parts, assemblies and PCB netlists from drawings and renders", year: "2026", url: "https://benchcad.com/leaderboard", operator: "BenchCAD team", runsPolicies: true },
+    { id: "fourdcode", name: "4DCodeBench", type: "Dynamic scenes from video, as graphics code", year: "2026", url: "https://4dcodebench.com/", operator: "4DCodeBench authors", runsPolicies: true },
     { id: "realcadbench", name: "RealCADBench", type: "CAD from text, drawings, photos and renders (paper)", year: "2026", url: "https://arxiv.org/abs/2609.03773", operator: "RealCADBench authors", runsPolicies: true },
     { id: "cadengbench", name: "CADEngBench", type: "Parametric CAD, edits, FEA and assembly joints (paper)", year: "2026", url: "https://arxiv.org/abs/2608.09296", operator: "CADEngBench authors", runsPolicies: true },
     { id: "muse", name: "MUSE", type: "Assemblable product design from a spec (paper, VLM-judged)", year: "2026", url: "https://arxiv.org/abs/2605.28579", operator: "MUSE authors", runsPolicies: true },
@@ -410,6 +415,16 @@ window.phailDatabase = {
     { id: "qwen3_vl_235b", name: "Qwen3-VL 235B-A22B", maker: "Alibaba (Qwen team)", org: "qwen", open: "Open weights", embodiment: "None of its own", size: "235B total, 22B active", sizeB: 235 },
     { id: "nemotron3_120b", name: "Nemotron-3 120B", maker: "NVIDIA", org: "nvidia", open: "Open weights", embodiment: "None of its own", size: "120B params", sizeB: 120 },
     { id: "gpt_oss_120b", name: "gpt-oss-120b", maker: "OpenAI", org: "openai", open: "Open weights", embodiment: "None of its own", size: "120B params", sizeB: 120 },
+    /* BenchCAD 2.0 Core and 4DCodeBench entrants, BenchCAD 1.0 vendor rows (added 2026-10-21) */
+    { id: "gemini_4_argon", name: "Gemini 4 Argon", maker: "Google DeepMind", org: "deepmind", open: "Closed (API)", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "claude_haiku_55", name: "Claude Haiku 5.5", maker: "Anthropic", org: "anthropic", open: "Closed (API)", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "claude_haiku_45", name: "Claude Haiku 4.5", maker: "Anthropic", org: "anthropic", open: "Closed (API)", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "qwen38_flash", name: "Qwen3.8 Flash", maker: "Alibaba (Qwen team)", org: "qwen", open: "Open weights", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "deepseek_v41_flash", name: "DeepSeek V4.1 Flash", maker: "DeepSeek", org: "deepseek", open: "Open weights", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "glm_53_flash", name: "GLM-5.3 Flash", maker: "Zhipu AI", org: "unconfirmed", open: "Open weights", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "mimo_v25", name: "MiMo V2.5", maker: "Xiaomi", org: "xiaomi", open: "Open weights", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "muse_glimmer", name: "Muse Glimmer", maker: "Meta", org: "meta", open: "Open weights", embodiment: "None of its own", size: "Not disclosed" },
+    { id: "gemma4_31b", name: "Gemma 4 31B", maker: "Google DeepMind", org: "deepmind", open: "Open weights", embodiment: "None of its own", size: "31B params", sizeB: 31 },
     /* CAD paper tables added 2026-10-07 (RealCADBench, CADEngBench, MUSE) */
     { id: "doubao_seed_20_pro", name: "Doubao Seed 2.0 Pro", maker: "ByteDance Seed", org: "unconfirmed", open: "Closed (API)", embodiment: "None of its own", size: "Not disclosed" },
     { id: "qwen3_vl_8b", name: "Qwen3-VL-8B", maker: "Alibaba (Qwen team)", org: "qwen", open: "Open weights", embodiment: "None of its own", size: "8B params", sizeB: 8 },
@@ -904,6 +919,34 @@ window.phailDatabase = {
       rows: []
     },
 
+    /* ============ BENCHMARK-RUN: Embodied First Exam (added 2026-10-21) ============ */
+    {
+      id: "efe-core",
+      task: "codeagents",
+      benchmark: "efe",
+      track: "Sim",
+      metric: "Core tests solved (%)",
+      provenance: "benchmark",
+      reporter: "Embodied First Exam team (ran every agent: one attempt per test, the same budget)",
+      source: "Embodied First Exam leaderboard, Core view",
+      sourceUrl: "https://www.embodied-first-exam.ai",
+      protocol: "The core tasks of 31 benchmark suites (44 robots, 20 simulators), each a frozen scene with a goal written for a person; the code agent's program is marked 1 by the task's verifier on a fresh replay (privileged mode) or the live episode (standard), one attempt per test; Core counts each core task once in its default mode. A model is ranked once it has marked answers in 10 suites",
+      primary: "success",
+      unit: "%",
+      extras: ["privileged", "standard", "realtime", "solved"],
+      note: "Agents are a general model in a coding harness (Codex, Claude Code, Antigravity...), in `variant`. `privileged` = the simulator open to the agent, `standard` = only the robot, `realtime` = standard on a clock that never stops. Unranked runs (fewer than 10 suites) are not shown.",
+      /* Identity only: numbers are read from data/raw/efe.js. Run id -> our model id. */
+      entrants: {
+        "codex-gpt6_astra-high": { model: "gpt6_astra" },
+        "claude_code-opus_5_5-high": { model: "claude_opus_55" },
+        "antigravity_cli-gemini_4_argon-high": { model: "gemini_4_argon" },
+        "antigravity_cli-gemini_3_8_flash-high": { model: "gemini_38_flash" },
+        "claude_code-glm_5_3_flash-high": { model: "glm_53_flash" },
+        "dsh-deepseek_v4_1_flash-high": { model: "deepseek_v41_flash" }
+      },
+      rows: []
+    },
+
     /* ==================== BENCHMARK-RUN: RoboLab-120 (added 2026-10-12) ==================== */
     {
       id: "robolab-120",
@@ -1117,7 +1160,10 @@ window.phailDatabase = {
         "Claude Fable 5.1": { model: "claude_fable_51" },
         "GPT-6 Astra": { model: "gpt6_astra" },
         "Claude Opus 5.5": { model: "claude_opus_55" },
-        "Claude Sonnet 5.5": { model: "claude_sonnet_55" }
+        "Claude Sonnet 5.5": { model: "claude_sonnet_55" },
+        "Claude Sonnet 4.6": { model: "claude_sonnet_46" },
+        "Claude Haiku 4.5": { model: "claude_haiku_45" },
+        "Claude Haiku 5.5": { model: "claude_haiku_55" }
       },
       rows: []
     },
@@ -1313,6 +1359,69 @@ window.phailDatabase = {
       ],
       dropUnmapped: true,
       bestPerModel: true,
+      rows: []
+    },
+    {
+      id: "benchcad2-core",
+      task: "cad",
+      benchmark: "benchcad2",
+      track: "Design",
+      metric: "Core score x100: per case 0.8 3D overlap + 0.2 topology, mean over 100 cases",
+      provenance: "benchmark",
+      reporter: "BenchCAD team (ran every model at every reasoning effort)",
+      source: "BenchCAD 2.0 Core leaderboard",
+      sourceUrl: "https://benchcad.com/leaderboard",
+      protocol: "100 held-out cases in six tasks - part from a drawing (6), assembly with parts supplied (11), parts and assembly from drawings (18), part from renders (28), assembly from renders (25), PCB netlist from renders (12); up to 30 rounds per case in a sandbox (agentic); a run that never submits scores 0",
+      primary: "score",
+      unit: "score",
+      extras: ["costPerCase"],
+      note: "One row per model and reasoning effort; the index keeps each model's best. Per-task scores are published only for max effort, in the BenchCAD 2.0 post. Cost is USD per case.",
+      /* Identity only: numbers are read from data/raw/benchcad2.js. */
+      entrants: {
+        "GPT-6 Astra": { model: "gpt6_astra" },
+        "Claude Opus 5.5": { model: "claude_opus_55" },
+        "Claude Sonnet 5.5": { model: "claude_sonnet_55" },
+        "Claude Fable 5.1": { model: "claude_fable_51" },
+        "Claude Haiku 5.5": { model: "claude_haiku_55" }
+      },
+      rows: []
+    },
+    {
+      id: "4dcodebench",
+      task: "scenecode",
+      benchmark: "fourdcode",
+      track: "Design",
+      metric: "Overall x100: mean of five reconstruction families (perceptual, 2D dynamics, 2.5D geometry, 3D geometry, 3D dynamics), each on its declared 0-1 scale",
+      provenance: "benchmark",
+      reporter: "4DCodeBench authors (ran every agent)",
+      source: "4DCodeBench leaderboard",
+      sourceUrl: "https://4dcodebench.com/",
+      protocol: "200 videos (100 real, 100 simulated); the agent writes executable graphics code - geometry, motion over time and the rendering - that reproduces the video; agentic (Codex, Claude Code, Antigravity, or the Stirrup harness for open-weight models); a scene never rendered enters at a penalty",
+      primary: "overall",
+      unit: "score",
+      extras: ["geometry3d", "dynamics3d", "perceptual"],
+      note: "Not a CAD benchmark: it scores reconstructions of dynamic scenes, not manufacturable parts. Counted in the CAD Index at Ziqi's request (2026-10-21). VQA is reported but not in the overall. One row per model, effort and harness.",
+      /* Identity only: numbers are read from data/raw/4dcodebench.js. Run id -> our model id. */
+      entrants: {
+        "codex-gpt-6-astra-max": { model: "gpt6_astra" },
+        "codex-gpt-6-astra-high": { model: "gpt6_astra" },
+        "codex-gpt-6-astra-low": { model: "gpt6_astra" },
+        "claude-claude-opus-5-5-high": { model: "claude_opus_55" },
+        "claude-claude-fable-5-1-high": { model: "claude_fable_51" },
+        "claude-claude-opus-5-high": { model: "claude_opus_5" },
+        "codex-gpt-5.6-luna-max": { model: "gpt56_luna" },
+        "codex-gpt-5.6-sol-high": { model: "gpt56_sol" },
+        "codex-gpt-5.6-terra-high": { model: "gpt56_terra" },
+        "antigravity-gemini-3.8-flash-high": { model: "gemini_38_flash" },
+        "stirrup-deepseek-v4.1-flash-default": { model: "deepseek_v41_flash" },
+        "stirrup-qwen3.8-flash-next-default": { model: "qwen38_flash" },
+        "stirrup-glm-5.3-flash-default": { model: "glm_53_flash" },
+        "stirrup-muse-glimmer-high": { model: "muse_glimmer" },
+        "stirrup-mimo-v2.5-default": { model: "mimo_v25" },
+        "stirrup-minimax-m3-default": { model: "minimax_m3" },
+        "stirrup-mistral-medium-3.5-default": { model: "mistral_medium_35" },
+        "stirrup-gemma-4-31b-default": { model: "gemma4_31b" }
+      },
       rows: []
     },
     /* ============ CAD paper tables (typed from the papers, 2026-10-07) ============

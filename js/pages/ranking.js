@@ -40,10 +40,15 @@
     { key: "coverage", label: "Show", options: [["1", "All models"], ["2", "On 2+ boards"], ["3", "On 3+ boards"]] },
     { key: "weighting", label: "Weights", options: [["difficulty", "By difficulty"], ["equal", "Equal"]] },
     { key: "evidence", label: "Evidence", options: [["benchmark", "Benchmark-run"], ["all", "+ paper tables"]] },
-    { key: "method", label: "Method", options: [["bt", "Pairwise"], ["percentile", "Percentile mean"], ["naive", "Raw mean"]] }
+    { key: "method", label: "Method", options: [["bt", "Pairwise"], ["swa", "Score average"], ["nwa", "Normalized average"], ["percentile", "Percentile mean"], ["naive", "Raw mean"]] }
   ].filter((control) => !cfg.controls || cfg.controls.indexOf(control.key) !== -1);
-  const defaults = window.phailRankingAnalysis.defaults;
+  /* the page opens on the index's own defaults (the CAD Index: normalized
+     average); the worked explanations below always use the analysis defaults */
+  const analysisDefaults = window.phailRankingAnalysis.defaults;
+  const defaults = Object.assign({}, analysisDefaults, cfg.defaults || {});
   const state = Object.assign({}, defaults);
+  /* an index that opens on an average of scores (the CAD Index) explains that average */
+  const pageAverage = defaults.method === "swa" || defaults.method === "nwa";
   const params = new URLSearchParams(window.location.search);
   controls.forEach((control) => {
     const value = params.get(control.key);
@@ -72,7 +77,7 @@
     render();
   });
 
-  const methodName = { bt: "pairwise (Bradley-Terry)", percentile: "percentile mean", naive: "raw-score mean" };
+  const methodName = { bt: "pairwise (Bradley-Terry)", swa: "weighted score average", nwa: "normalized weighted average", percentile: "percentile mean", naive: "raw-score mean" };
 
   /* --- render ------------------------------------------------------------------------ */
   function render() {
@@ -89,6 +94,8 @@
     const shown = result.entries.filter((entry) => entry.coverage >= minCoverage);
     const multi = result.entries.filter((entry) => entry.coverage >= 2).length;
     const naive = state.method === "naive";
+    const nwa = state.method === "nwa";
+    const swa = state.method === "swa";
 
     document.querySelector("[data-rank-summary]").innerHTML =
       `<strong>${result.entries.length} models</strong><span>fitted on ${result.boards.length} boards</span>`
@@ -101,7 +108,20 @@
       : `${cfg.indexName || "PhAIL Index (draft)"} - ${methodName[state.method]}, ${state.weighting === "equal" ? "equal weights" : "difficulty-weighted"}`;
     const chartMount = document.querySelector("[data-rank-chart]");
     charts.resetMounts();
-    charts.mount(chartMount, (container) => charts.verticalBars(container, {
+    /* an index that asks for it (the CAD Index) draws the index beside each board's ranking */
+    if (cfg.compareView && window.phailRankCompare) {
+      const coverageWord = { 1: "all models", 2: "models on 2+ boards", 3: "models on all 3 boards" }[minCoverage] || `models on ${minCoverage}+ boards`;
+      charts.mount(chartMount, (container) => window.phailRankCompare.draw(container, {
+        result: result,
+        shown: shown,
+        short: (board) => (cfg.boards[board.id] || {}).short || board.label,
+        nameOf: nameOf,
+        colorOf: labColor,
+        href: (id) => "tasks.html?model=" + id,
+        indexLabel: `Index · ${coverageWord} (${shown.length})`
+      }));
+      document.querySelector("[data-rank-chart-caption]").innerHTML = "";
+    } else charts.mount(chartMount, (container) => charts.verticalBars(container, {
       rows: shown.map((entry) => ({
         label: nameOf(entry.id) + (entry.agent ? " (agent)" : ""),
         value: Number(entry.index.toFixed(1)),
@@ -116,13 +136,15 @@
           ["Maker", (models.get(entry.id) || {}).maker || "-"]
         ]
       })),
-      max: naive ? undefined : 100,
-      valueLabel: naive ? "mean of raw scores" : "index, 0-100 (computed by PhAIL)",
+      max: naive || nwa ? undefined : 100,
+      valueLabel: naive ? "mean of raw scores" : swa ? "index: weighted mean of the model's board scores, 0-100" : nwa ? "index, 100 = the anchor models' level (computed by PhAIL)" : "index, 0-100 (computed by PhAIL)",
       legendNote: "Colour = lab, as in the Ledger.",
       nameLimit: 22
     }));
-    document.querySelector("[data-rank-chart-caption]").innerHTML = naive
-      ? "Each model's raw primary scores averaged across the boards it happens to be on, weighted as below. RoboArena's Elo cannot be averaged with percentages and is left out. Compare the order with the pairwise index: models entered on easy boards climb, models entered on hard ones sink."
+    if (!cfg.compareView) document.querySelector("[data-rank-chart-caption]").innerHTML = naive
+      ? ""
+      : swa ? "Each model's own board scores (0-100), averaged over the boards it is on with the board weights below; vendor-reported rows count half. Whiskers: range when any one board is dropped; the Boards column shows how many boards each model rests on."
+      : nwa ? "Each board's scores are divided by the anchor models' mean there (100 = their level) and averaged with the board weights below. Whiskers: range when any one board is dropped; the Boards column shows how many boards each model rests on."
       : "Whiskers: range when any one board is dropped. The Boards column below shows how many boards each model rests on.";
 
     drawTable(result, shown, naive);
@@ -144,7 +166,8 @@
       const badge = org.logo
         ? `<img class="rank-logo" src="${escape(org.logo)}" alt="" />`
         : `<span class="rank-logo rank-logo--mark" style="background:${escape(org.color || "#8a949b")}">${escape(org.mark || "?")}</span>`;
-      const width = Math.max(0, Math.min(100, entry.index));
+      const top = Math.max.apply(null, result.entries.map((item) => item.index));
+      const width = Math.max(0, Math.min(100, state.method === "nwa" && top > 100 ? 100 * entry.index / top : entry.index));
       return `<tr>`
         + `<td class="rank-cell">${entry.rank}</td>`
         + `<td><span class="rank-model">${badge}<a href="tasks.html?model=${escape(entry.id)}">${escape(model.name || entry.id)}</a>${entry.agent ? '<span class="rank-tag rank-tag--agent">agent</span>' : ""}`
@@ -172,7 +195,8 @@
       const url = board.group && board.group.sourceUrl;
       return `<tr><td>${url ? `<a href="${escape(url)}" target="_blank" rel="noreferrer">${escape(board.label)}</a>` : escape(board.label)}`
         + `<small>${escape(board.provenance === "benchmark" ? "benchmark-run" : board.provenance === "thirdParty" ? "third-party tables" : "paper tables")}${board.assumedTrials ? ", trials assumed" : ""}</small>`
-        + (board.leftOut ? `<small>${board.leftOut} more ${board.minTasks ? `ran under ${board.minTasks} tasks` : "rows in submitters' own harnesses"}: Ledger only</small>` : "") + "</td>"
+        + (board.leftOut ? `<small>${board.leftOut} more ${board.minTasks ? `ran under ${board.minTasks} tasks` : "rows in submitters' own harnesses"}: Ledger only</small>` : "")
+        + (state.method === "nwa" && board.reference ? `<small>100 = ${fixed(board.reference.value)}, ${board.reference.anchors.length ? `the mean of ${board.reference.anchors.length} anchor models` : "its best entry (no anchor model here)"}</small>` : "") + "</td>"
         + `<td>${escape(runLabel[board.run] || board.track)}</td><td class="num">${board.rows.length}</td>`
         + `<td class="num">${board.scale === "elo" ? fixed(board.best, 0) + " Elo" : fixed(board.best)}</td>`
         + `<td class="num">${fixed(board.difficulty, 2)}${board.scale === "elo" ? " <small>(no ceiling)</small>" : ""}</td>`
@@ -307,7 +331,9 @@
      Every number below the switches that does not follow them - worked
      examples, counts, agreement, gaps - comes from js/engine/ranking-analysis.js,
      which uses only the engine's own formulas. This file formats it. */
-  const analysis = window.phailRankingAnalysis.explain(db, cfg, defaults);
+  const analysis = window.phailRankingAnalysis.explain(db, cfg, analysisDefaults);
+  /* the index as the page opens it, when that is the normalized average */
+  const opened = pageAverage ? engine.build(db, cfg, { track: defaults.track, agents: defaults.agents === "true", weighting: defaults.weighting, evidence: defaults.evidence, method: defaults.method }) : null;
   const base = analysis.base;
   window.phailFacts.set(rankingKey, window.phailRankingAnalysis.facts(analysis, db, cfg));
   const reading = window.phailRankingAnalysis.reading;
@@ -489,7 +515,9 @@
     /* boards in this index, by Scope category (under the page title) */
     const scopeLine = document.querySelector("[data-index-scope]");
     const scope = window.phailScope;
-    if (scopeLine && scope) {
+    if (scopeLine && cfg.scopeLine === "boards") {
+      scopeLine.textContent = boards.map((board) => (cfg.boards[board.id] || {}).short || board.label).join(", ");
+    } else if (scopeLine && scope) {
       const tasks = [];
       scope.layers.forEach((layer) => layer.domains.forEach((domain) => domain.tasks.forEach((task) => tasks.push({ domain: domain, task: task }))));
       const byTask = new Map();
@@ -506,9 +534,33 @@
         + (others.length ? `<span class="index-scope-rest">Not in this index yet: ${escape(others.join(", "))}. Boards of these kinds are either not transcribed or left out for a stated reason (Boards and weights).</span>` : "");
     }
 
+    /* the normalized average, worked through for one model on two or more boards */
+    if (opened) {
+      const anchorSet = new Set((opened.boards[0] && opened.boards[0].reference || { anchors: [] }).anchors);
+      const pick = opened.entries.filter((item) => item.coverage >= 2 && !anchorSet.has(item.id))[0] || opened.entries[0];
+      if (pick) {
+        const scored = defaults.method === "swa";
+        const parts = pick.boards.map((item) => {
+          const evidence = typeof item.row.row.evidenceWeight === "number" ? item.row.row.evidenceWeight : 1;
+          return { board: item.board, value: item.row.value, ratio: scored ? null : item.row.value / item.board.reference.value, weight: item.board.weight * evidence, evidence: evidence };
+        });
+        const meaning = document.querySelector("[data-meaning-example]");
+        if (meaning) {
+          meaning.innerHTML = `Example: ${escape(nameOf(pick.id))} ${scored ? "scores" : "reaches"} `
+            + parts.map((part) => (scored ? `${fixed(part.value)} on ${escape(part.board.label)}` : `${fixed(100 * part.ratio)} of the anchors' level on ${escape(part.board.label)}`) + (part.evidence < 1 ? " (vendor-reported, half weight)" : "")).join(" and ")
+            + `; weighted by those boards, its index is ${fixed(pick.index)}.`;
+        }
+        mount("index", `<p><i>N</i> = ${opened.entries.length}. Worked example, ${escape(nameOf(pick.id))}:</p>`
+          + (scored
+            ? table(["Board", "Its score", "Weight"], parts.map((part) => [escape(part.board.label), fixed(part.value), fixed(part.weight, 3)]))
+            : table(["Board", "Its score", "100 =", "Normalized", "Weight"], parts.map((part) => [escape(part.board.label), fixed(part.value), fixed(part.board.reference.value), fixed(100 * part.ratio), fixed(part.weight, 3)])))
+          + `<p>Weighted mean: ${fixed(pick.index)}. The top model, ${escape(nameOf(opened.entries[0].id))}, scores ${fixed(opened.entries[0].index)}; the last, ${escape(nameOf(opened.entries[opened.entries.length - 1].id))}, ${fixed(opened.entries[opened.entries.length - 1].index)}.</p>`);
+      }
+    }
+
     /* the index as win chances: one model against the field (step 7) */
     const ix = analysis.index;
-    if (ix) {
+    if (ix && !opened) {
       const pivot = ix.pivot;
       const meaning = document.querySelector("[data-meaning-example]");
       if (meaning) {
@@ -603,10 +655,24 @@
       const third = !t.agreePoorly
         ? `<b>Pooling adds evidence.</b> Leave one board out, fit the index on the other ${base.boards.length - 1}, and check the left-out board's clearly separated pairs (gap larger than the board's noise). Over the ${t.boards} boards this can be done for, the index orders <b>${pct(t.pooledCorrect, t.pooledJudged)}%</b> of ${t.pooledJudged} such pairs correctly; the single other board that shares the most models with each one orders ${pct(t.singleCorrect, t.singleJudged)}% of the ${t.singleJudged} it can judge.`
         : `<b>But the boards agree poorly.</b> Leave one board out, fit the index on the other ${base.boards.length - 1}, and check the left-out board's clearly separated pairs (gap larger than the board's noise). Over the ${t.boards} boards this can be done for, the index orders only <b>${pct(t.pooledCorrect, t.pooledJudged)}%</b> of ${t.pooledJudged} such pairs correctly, while the single other board that shares the most models with each one orders ${pct(t.singleCorrect, t.singleJudged)}% of the ${t.singleJudged} it can judge. Read this index as provisional.`;
+      const anchors = opened && opened.boards[0] && opened.boards[0].reference ? opened.boards[0].reference.anchors : [];
+      const weightList = opened ? opened.boards.map((board) => `${escape(board.label)} ${Math.round(100 * board.weightShare)}%`).join(", ") : "";
+      const check = `As a check, a pairwise fit of the same boards (Method: Pairwise) orders ${pct(t.pooledCorrect, t.pooledJudged)}% of the left-out boards' ${t.pooledJudged} clearly separated pairs correctly.`;
+      const swaThird = opened && defaults.method === "swa"
+        ? (cfg.requireAll
+          ? `<b>Scores, weighted.</b> A model's index is the weighted mean of its scores on all ${opened.boards.length} boards, each board weighted by the room it leaves at the top: ${weightList}. ${check}`
+          : `<b>Scores, weighted.</b> A model's index is the weighted mean of its own board scores over the boards it is on, each board weighted by the room it leaves at the top: ${weightList}. A model on one board is ranked by that board's score alone, so the Boards column matters. ${check}`)
+        : null;
+      const firstLine = opened && cfg.requireAll
+        ? `<b>No single board ranks the field.</b> The ${opened.boards.length} boards listed at the top test ${cov.models} models; ${cov.single} of them appear on one board only, and only ${opened.entries.length} have a score on all ${opened.boards.length}, so only those ${opened.entries.length} are ranked.`
+        : null;
+      const nwaThird = opened
+        ? `<b>One scale through the shared models.</b> ${anchors.length ? `${anchors.map((id) => escape(nameOf(id))).join(", ")} are on all ${opened.boards.length} boards; each board's scores are divided by their mean there, so 100 = their level` : "No model is on every board; each board's scores are divided by its best"}. Boards are then weighted by the room they leave at the top: ${opened.boards.map((board) => `${escape(board.label)} ${Math.round(100 * board.weightShare)}%`).join(", ")}. As a check, a pairwise fit of the same boards (Method: Pairwise) orders ${pct(t.pooledCorrect, t.pooledJudged)}% of the left-out boards' ${t.pooledJudged} clearly separated pairs correctly.`
+        : null;
       why.innerHTML = `<ul class="why-list">`
-        + `<li><b>No single board ranks the field.</b> The index ranks ${cov.models} models from the ${base.boards.length} boards listed at the top. Taking them two at a time gives ${cov.pairs.toLocaleString("en")} pairs (${cov.models} &times; ${cov.models - 1} / 2); <b>${pct(cov.never, cov.pairs)}%</b> of these pairs never appear together on any board, so no board says which of the two is better. ${cov.single} of the ${cov.models} models appear on one board only.</li>`
+        + `<li>${firstLine || `<b>No single board ranks the field.</b> The index ranks ${cov.models} models from the ${base.boards.length} boards listed at the top. Taking them two at a time gives ${cov.pairs.toLocaleString("en")} pairs (${cov.models} &times; ${cov.models - 1} / 2); <b>${pct(cov.never, cov.pairs)}%</b> of these pairs never appear together on any board, so no board says which of the two is better. ${cov.single} of the ${cov.models} models appear on one board only.`}</li>`
         + `<li><b>Each board alone is noisy.</b> Going down each board's own order, <b>${ties.ties} of the ${ties.steps}</b> steps from one model to the next are smaller than the board's noise - statistically a tie.</li>`
-        + `<li>${third} Details under <a href="#agreement">Board agreement</a>.</li></ul>`;
+        + `<li>${swaThird || nwaThird || third} Details under <a href="#agreement">Board agreement</a>.</li></ul>`;
     }
 
     /* one reading line above the agreement matrix */

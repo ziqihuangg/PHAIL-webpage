@@ -198,6 +198,62 @@
         cd: typeof cd.get(entry.name) === "number" ? round(cd.get(entry.name)) : null } }));
     },
 
+    /* BenchCAD 2.0 Core: the table between the page's "BEGIN v2 table" and
+       "END v2 table" markers. One row per model and effort: "Model (effort)",
+       vendor, score 0-1, cost / tokens / time per case. */
+    benchcad2: (text) => {
+      const start = text.indexOf("BEGIN v2 table");
+      const end = text.indexOf("END v2 table");
+      if (start === -1 || end === -1) throw new Error("no BenchCAD 2.0 table on the page");
+      return (text.slice(start, end).match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []).map((tr) => {
+        const cells = (tr.match(/<td[^>]*>[\s\S]*?<\/td>/g) || []);
+        const label = /<b>([^<]+)<\/b>/.exec(tr);
+        if (cells.length < 6 || !label) return null;
+        const named = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(decodeHtml(label[1]).trim());
+        const score = numberIn(plainText(cells[2]));
+        return { key: named ? named[1] : decodeHtml(label[1]).trim(), name: named ? named[1] : decodeHtml(label[1]).trim(),
+          variant: named ? `${named[2]} effort` : undefined,
+          values: { score: score === null ? null : round(100 * score, 2), costPerCase: numberIn(plainText(cells[3])) } };
+      }).filter(Boolean);
+    },
+
+    /* 4DCodeBench: the board's data/leaderboard.json. One row per run (model,
+       effort, harness); every family score is on its declared 0-1 scale and
+       the overall is their mean (VQA reported, not in the overall). */
+    fourdcode: (text) => {
+      const data = JSON.parse(text);
+      const share = (value) => (typeof value === "number" ? pct(value) : null);
+      return (data.models || []).map((run) => {
+        const effort = /\[([^\]]+)\]/.exec(run.label || "");
+        const families = run.families || {};
+        return { key: run.run, name: run.label, variant: [effort ? `${effort[1]} effort` : null, run.harness].filter(Boolean).join(", ") || undefined,
+          values: { overall: share(run.overall), perceptual: share(families.Perceptual), dynamics2d: share(families["2D Dynamics"]),
+            geometry25d: share(families["2.5D Geometry"]), geometry3d: share(families["3D Geometry"]), dynamics3d: share(families["3D Dynamics"]),
+            vqa: share(families.VQA), elo: typeof run.elo === "number" ? round(run.elo, 1) : null,
+            costPerTask: typeof run.cost_usd === "number" ? round(run.cost_usd, 2) : null, rendered: typeof run.rendered === "number" ? run.rendered : null } };
+      });
+    },
+
+    /* Embodied First Exam: the board's data/exam.json. Ranked runs are
+       leaderboard.shared.runs; each view (core, standard, standard-realtime,
+       privileged) gives [solved, tests] per run. select = the headline view
+       (default "core"); the other views become extra columns. */
+    efe: (text, select) => {
+      const data = JSON.parse(text);
+      const shared = (data.leaderboard || {}).shared || {};
+      const views = shared.views || {};
+      const head = views[select || "core"];
+      if (!head) throw new Error(`no EFE view "${select || "core"}"`);
+      const meta = new Map((data.runs || []).map((run) => [run.id, run]));
+      const share = (view, id) => { const s = view && view.scores && view.scores[id]; return s && s[1] ? pct(s[0] / s[1]) : null; };
+      return (shared.runs || []).filter((id) => head.scores && head.scores[id]).map((id) => {
+        const run = meta.get(id) || {};
+        return { key: id, name: run.model || id, variant: [run.harness, run.effort ? `${run.effort} effort` : null].filter(Boolean).join(", ") || undefined,
+          values: { success: share(head, id), solved: head.scores[id][0], tests: head.scores[id][1],
+            privileged: share(views.privileged, id), standard: share(views.standard, id), realtime: share(views["standard-realtime"], id) } };
+      });
+    },
+
     /* RoboLab: the board's leaderboard.json. select = the instruction level
        ("default", "vague" or "specific"). SR's 95% Wilson interval becomes se
        (half-width / 1.96). Who ran an entry and the board's own simulation-data

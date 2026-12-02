@@ -1,7 +1,7 @@
 /* =============================================================================
    PhAIL - Physical Index: one ranking from the domain indices (maths only)
    -----------------------------------------------------------------------------
-   Input: each domain index's ranking at its default settings - exactly what
+   Input: each domain index's ranking at its own default settings - exactly what
    the Robotics Index and CAD Index tabs show - and the domain list in
    data/physical-index.js. Only the ORDER of each ranking is used, never its
    scores. The algorithm below is fixed (agreed 2026-10-07); its input is
@@ -176,7 +176,8 @@
     const domains = config.domains.map((domain) => {
       const indexConfig = root[domain.config];
       if (!indexConfig) return null;
-      const result = E.build(db, indexConfig, A.defaults);
+      /* each index as its own tab opens it (the CAD Index: normalized average) */
+      const result = E.build(db, indexConfig, Object.assign({}, A.defaults, indexConfig.defaults || {}));
       return { id: domain.id, label: domain.label, short: domain.short, page: domain.page,
         order: result.entries.map((entry) => entry.id), boards: result.boards.length, result: result };
     }).filter(Boolean);

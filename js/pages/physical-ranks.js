@@ -10,13 +10,13 @@
 
 (function () {
   const db = window.phailDatabase;
-  const cfg = window.phailPhysicalIndex;
+  const cfg = window.phailPhysicalRanks;
   const engine = window.phailPhysicalEngine;
   if (!db || !cfg || !engine) return;
 
   const result = engine.build(db, cfg);
   if (!result) return;
-  window.phailFacts.set("physical", engine.facts(result));
+  window.phailFacts.set("physicalRanks", engine.facts(result));
 
   const escape = (text) => String(text === undefined || text === null ? "" : text)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -113,5 +113,5 @@
 
   drawControls();
   drawTable();
-  window.phailFacts.applyTo(document, "physical");
+  window.phailFacts.applyTo(document, "physicalRanks");
 })();

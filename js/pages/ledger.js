@@ -225,10 +225,11 @@ function breakdownDisplay(record) {
 function extraLabel(key) {
   return { easy: "clean scenes", hard: "randomised", sd: "SD", evals: "A/B evals", latencyMs: "latency",
     pairedSuccess: "LIBERO-Long", arx: "ARX X5", piper: "Piper", piperX: "Piper X", tasks: "tasks run", d10: "10 demos", d100: "100 demos", d300: "300 demos", nominal: "seen placements", interp: "unseen placements",
-    battery: "mouse battery", hanoi: "Tower of Hanoi", cap: "bottle cap", rollouts: "rollouts" }[key] || key;
+    battery: "mouse battery", hanoi: "Tower of Hanoi", cap: "bottle cap", rollouts: "rollouts",
+    privileged: "privileged", standard: "standard", realtime: "real-time", solved: "solved" }[key] || key;
 }
 function extraUnit(key) {
-  return { easy: "%", hard: "%", pairedSuccess: "%", d10: "%", d100: "%", d300: "%", nominal: "%", interp: "%", battery: "%", hanoi: "%", cap: "%" }[key] || "";
+  return { easy: "%", hard: "%", pairedSuccess: "%", d10: "%", d100: "%", d300: "%", nominal: "%", interp: "%", battery: "%", hanoi: "%", cap: "%", privileged: "%", standard: "%", realtime: "%" }[key] || "";
 }
 
 /* --- why a table is here: its note, and its place in an index ----------------

@@ -1,0 +1,141 @@
+/* Physical AI Index (physical-ai-index.html) and Pilot Run Results (pilot-run.html).
+   Same palette as style.css: --violet for what reacts to the pointer and for the score
+   heat map (as on the Robotics Index), --teal for the coverage meters. */
+
+/* --- the architecture: layers as columns, disciplines as rows ------------------------------- */
+.pai-arch-wrap { overflow-x: auto; margin-top: 18px; padding-bottom: 6px; }
+.pai-arch { display: grid; grid-template-columns: 220px repeat(3, minmax(240px, 1fr)); gap: 6px; min-width: 980px; }
+.pai-corner, .pai-head { border-bottom: 2px solid var(--ink); }
+.pai-head { padding: 0 2px 7px; font-size: 15px; font-weight: 650; line-height: 1.25; }
+.pai-head small, .pai-row-head small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.pai-row-head { padding: 9px 8px 9px 0; border-top: 1px solid var(--line); font-size: 14px; font-weight: 650; line-height: 1.3; }
+.pai-divider { grid-column: 1 / -1; height: 14px; }
+.pai-row-head--key { padding-top: 12px; border-top: 2px solid var(--violet); font-size: 17px; letter-spacing: -0.01em; }
+.pai-tile.pai-tile--key { min-height: 120px; padding: 12px 14px; border: 1.5px solid var(--violet); background: var(--violet-soft); }
+.pai-tile.pai-tile--key .pai-tile-title { font-size: 16px; }
+.pai-tile.pai-tile--key .pai-tile-count b { font-size: 26px; }
+.pai-tile.pai-tile--key .pai-tile-names { font-size: 12.5px; }
+.pai-tile { display: flex; flex-direction: column; gap: 3px; min-height: 84px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); text-decoration: none; }
+a.pai-tile:hover, a.pai-tile:focus-visible { border-color: var(--violet); box-shadow: 0 0 0 1px var(--violet); color: var(--ink); outline: none; }
+.pai-tile-title { margin-bottom: 2px; color: var(--ink); font-size: 14px; font-weight: 650; line-height: 1.35; }
+.pai-tile-count { color: var(--muted); font-size: 12.5px; }
+.pai-tile-count b { margin-right: 4px; color: var(--ink); font-size: 20px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pai-tile-meta { color: var(--muted); font-size: 11.5px; }
+.pai-tile-names { margin-top: 2px; color: #4c555d; font-size: 12px; line-height: 1.4; }
+.pai-tile--empty { border-style: dashed; background: transparent; }
+.pai-tile--empty .pai-tile-title { color: #8a949b; }
+.pai-tile--none { border: 0; background: transparent; }
+
+/* --- pilot run results: model setups down, benchmarks across ---------------------------------- */
+.pilot-controls select { min-height: 30px; padding: 3px 8px; border: 1px solid #cfd5d9; border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+.pilot-controls select:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+.pilot-block { padding: 18px 0 14px; border-bottom: 1px solid var(--line); }
+.pilot-block .section-kicker { margin: 0 0 4px; }
+.pilot-block h2 { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.7rem); }
+.pilot-block-stats { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.pilot-block-stats b { margin-right: 4px; color: var(--ink); font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pilot-table-wrap { margin-top: 4px; }
+.pilot-table { width: max-content; min-width: 0; border-collapse: separate; border-spacing: 0; font-size: 11px; }
+.pilot-table th, .pilot-table td { padding: 2px 3px; border-bottom: 1px solid var(--line); line-height: 1.25; vertical-align: middle; white-space: nowrap; }
+.pilot-table thead th { background: var(--paper); color: var(--muted); font-size: 10.5px; letter-spacing: 0; text-transform: none; vertical-align: bottom; }
+.pilot-table thead tr:last-child th { box-shadow: inset 0 -1px 0 var(--ink); }
+.pilot-table .pilot-name { position: sticky; left: 0; z-index: 2; padding-right: 8px; background: var(--paper); text-align: left; box-shadow: inset -1px 0 0 var(--line); }
+.pilot-table thead .pilot-name { z-index: 3; color: var(--ink); font-size: 11px; font-weight: 650; }
+.pilot-table tbody th { color: var(--ink); font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.pilot-name small { display: block; color: var(--muted); font-size: 10px; font-weight: 400; }
+.pilot-model { display: inline-flex; align-items: center; gap: 5px; }
+.pilot-model .rank-logo { width: 13px; height: 13px; }
+.pilot-block-head { max-width: 0; padding: 4px 6px 6px !important; color: var(--ink) !important; font-size: 15px !important; font-weight: 650; line-height: 1.2 !important; text-align: left; white-space: normal !important; vertical-align: bottom !important; }
+.pilot-block-head a { display: block; color: var(--ink); text-decoration: none; }
+.pilot-block-head a:hover { color: var(--violet); }
+.pilot-block-head small { display: block; margin-bottom: 1px; color: var(--ink); font-size: 12px; font-weight: 500; }
+.pilot-bench-head { min-width: 54px; padding: 5px 5px 4px !important; text-align: center; white-space: normal !important; vertical-align: bottom; }
+.pilot-bench-head .pilot-nowrap { white-space: nowrap; }
+.pilot-bench-head .pilot-wrap { display: inline-block; width: min-content; word-break: keep-all; }
+.pilot-bench-head a { color: var(--ink); font-size: 11px; font-weight: 550; line-height: 1.25; text-decoration: none; }
+.pilot-bench-head a:hover { color: var(--violet); text-decoration: underline; }
+.pilot-edge { box-shadow: inset 1px 0 0 #b9c0c6; }
+.pilot-table thead tr:last-child th.pilot-edge { box-shadow: inset 1px 0 0 #b9c0c6, inset 0 -1px 0 var(--ink); }
+.pilot-cell { text-align: center; font-variant-numeric: tabular-nums; }
+.pilot-cell--empty { color: #c3c9ce; }
+.pilot-cell--text { color: var(--muted); cursor: help; }
+.pilot-cell--partial { color: var(--muted); font-style: italic; }
+.pilot-cell--dark { color: #fff; }
+.pilot-cost-wrap { max-width: 760px; margin-top: 30px; }
+.pilot-cost-wrap h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.pilot-cost { width: 100%; min-width: 0; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.pilot-cost th, .pilot-cost td { padding: 5px 10px 5px 0; }
+.pilot-cost thead th { font-size: 12px; text-transform: none; letter-spacing: 0; }
+.pilot-cost tbody th, .pilot-cost tfoot th { color: var(--ink); font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.pilot-cost .num { text-align: right; font-variant-numeric: tabular-nums; }
+.pilot-cost a { color: var(--ink); text-decoration: none; }
+.pilot-cost a:hover { color: var(--violet); text-decoration: underline; }
+.pilot-cost tfoot th, .pilot-cost tfoot td { border-top: 1px solid var(--ink); }
+.pilot-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; color: #4c555d; font-size: 12.5px; }
+.pilot-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 3px; border-radius: 2px; vertical-align: -2px; }
+
+@media (max-width: 760px) {
+}
+
+/* --- one block's figures, from the team's docs --------------------------------------------- */
+.pilot-figures { margin-top: 30px; }
+.pilot-figures h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.pilot-fig-group { padding: 12px 0 6px; border-top: 1px solid var(--line); }
+.pilot-fig-group h3 { margin: 0 0 8px; font-size: 14px; font-weight: 650; }
+.pilot-fig-group h3 a { color: var(--ink); }
+.pilot-fig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px 16px; }
+.pilot-fig { margin: 0; }
+.pilot-fig a { display: block; border: 1px solid var(--line); border-radius: 4px; background: #fff; overflow: hidden; }
+.pilot-fig a:hover { border-color: var(--violet); }
+.pilot-fig img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; }
+.pilot-fig figcaption { margin-top: 5px; color: #343b42; font-size: 12.5px; line-height: 1.45; }
+.pilot-fig figcaption span { color: var(--muted); font-size: 11.5px; }
+.pilot-cost .pilot-cost-cell { padding-left: 10px; padding-right: 10px; }
+.pilot-cost .pilot-cost-cell[data-dark] a { color: #fff; }
+.pilot-cost-wrap .pilot-legend { margin-top: 8px; }
+
+/* --- Core Set decision (row 4 of the sheet): chips in the sheet's own words and colours -------- */
+.pilot-table thead .pilot-status-cell { padding: 3px 3px 4px !important; text-align: center; vertical-align: top; white-space: normal !important; }
+.pilot-chip, .pai-chip { display: inline-block; padding: 1px 7px; border: 1px solid transparent; border-radius: 10px; font-size: 10.5px; font-weight: 500; line-height: 1.35; }
+.pilot-chip[data-empty], .pai-chip[data-empty] { border: 1px dashed #c9ced3; }
+.pilot-status-cell .pilot-chip { max-width: 120px; white-space: normal; }
+.pilot-status--drop a, .pilot-status--drop > span { color: #8a949b !important; text-decoration: line-through; text-decoration-color: #b5bcc2; }
+.pilot-status-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.pilot-status-legend > b { color: var(--ink); font-weight: 650; }
+.pilot-status-legend .pilot-chip { white-space: nowrap; }
+.pilot-note { color: var(--violet); font-weight: 650; text-decoration: none; cursor: help; }
+.pai-status-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 2px 0 6px; color: #4c555d; font-size: 12.5px; }
+.pai-status-legend .pai-chip { font-size: 12px; }
+.pai-tile-names { display: flex; flex-wrap: wrap; gap: 4px; }
+.pai-tile-names .pai-chip { font-size: 11.5px; }
+
+/* --- Core Set filter: the sheet's chips as toggle buttons ------------------------------------ */
+.pilot-status-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.pilot-status-filter button { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border: 1.5px solid transparent; border-radius: 12px; background: none; font: inherit; cursor: pointer; }
+.pilot-status-filter button b { padding-right: 4px; color: var(--ink); font-size: 11.5px; font-weight: 600; }
+.pilot-status-filter button .pilot-chip { font-size: 11.5px; white-space: nowrap; }
+.pilot-status-filter button:hover { border-color: #c9ced3; }
+.pilot-status-filter button[aria-pressed="true"] { border-color: var(--ink); }
+.pilot-status-filter button:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
+.pilot-status-filter.is-filtered button[aria-pressed="false"]:not(.pilot-filter-all) { opacity: .45; }
+.pilot-filter-all { padding: 2px 9px !important; color: var(--muted); font-size: 12px !important; }
+.pilot-filter-all[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.pilot-empty { margin: 14px 0; color: var(--muted); font-size: 14px; }
+
+/* --- a benchmark's figures, on pointing at its name (js/pages/bench-peek.js) ------------------ */
+.peek { position: fixed; z-index: 60; width: 440px; max-width: calc(100vw - 16px); max-height: min(72vh, 640px); overflow-y: auto; padding: 10px 12px 12px; border: 1px solid #cfd5d9; border-radius: 8px; background: #fff; box-shadow: 0 12px 32px rgba(20, 23, 27, .16), 0 2px 6px rgba(20, 23, 27, .08); color: var(--ink); font-size: 12px; text-align: left; white-space: normal; }
+.peek[hidden] { display: none; }
+.peek--two { width: 660px; }
+.peek-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; font-size: 13.5px; line-height: 1.3; }
+.peek-head b { font-weight: 650; }
+.peek-head .pilot-chip { font-size: 11px; }
+.peek-grid { display: grid; gap: 12px 14px; }
+.peek--two .peek-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+.peek figure { margin: 0; }
+.peek figure a { display: block; border: 1px solid var(--line); border-radius: 4px; background: #fff; overflow: hidden; }
+.peek figure a:hover { border-color: var(--violet); }
+.peek img { display: block; width: 100%; height: auto; max-height: 320px; object-fit: contain; }
+.peek figcaption { margin-top: 4px; color: #343b42; font-size: 11.5px; line-height: 1.4; }
+.peek figcaption span { color: var(--muted); font-size: 11px; }
+.pai-chip[data-peek-open] { outline: 1.5px solid var(--violet); outline-offset: 1px; }
+.pilot-bench-head[data-peek-open] a, .pilot-bench-head[data-peek-open] > span { color: var(--violet); }

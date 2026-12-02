@@ -12,7 +12,7 @@
    ========================================================================== */
 
 (function () {
-  const labels = { "benchmark-landscape": "Mobile Manipulation Platforms", scope: "Scope", ranking: "Ranking", ledger: "Ledger", charts: "Charts", astra: "GPT-6 Astra", related: "Related work", todo: "TODO" };
+  const labels = { "benchmark-landscape": "Mobile Manipulation Platforms", pai: "Physical AI Index", "pilot-run": "Pilot Run Results", scope: "Scope", ranking: "Ranking", ledger: "Ledger", charts: "Charts", astra: "GPT-6 Astra", related: "Related work", todo: "TODO" };
   const escape = (text) => String(text === undefined || text === null ? "" : text)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   let notes = window.phailNotes || [];
